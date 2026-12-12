@@ -1,8 +1,8 @@
-# ClaimDesk — Campus & Community Property Recovery
+# Lost & Found - Campus & Community Property Recovery
 
 > **"Lost something? Let's bring it back."**
 
-ClaimDesk is a closed-loop lost-and-found property recovery platform. Users browse the Property Registry, report lost or found items with a photo or any amount of information, get automatic match alerts from a 6-factor AI + deterministic fallback engine, verify private distinguishing clues before pickup, and confirm handoff to close both paired reports as recovered.
+Lost & Found is a closed-loop lost-and-found property recovery platform. Users browse the Property Registry, report lost or found items with a photo or any amount of information, get automatic match alerts from a 6-factor AI + deterministic fallback engine, verify private distinguishing clues before pickup, and confirm handoff to close both paired reports as recovered.
 
 ---
 
@@ -16,11 +16,11 @@ ClaimDesk is a closed-loop lost-and-found property recovery platform. Users brow
    - Weighted 6-factor scoring: Category (**25%**), Cosine Semantic Description (**30%**), Jaccard Item Name (**15%**), Location / Haversine GPS (**15%**), Date Proximity (**10%**), Color & Brand (**5%**).
    - Uses **Gemini Embeddings** via `/api/semantic-similarity` when `GEMINI_API_KEY` is set, and **automatically falls back** to the deterministic local TF-IDF Cosine + Jaccard + Trigram engine if the API key is missing or the AI service fails.
 3. **Privacy-First Ownership Verification**:
-   - Public listings redact phone numbers, emails, and serial numbers and mask full names (`Elena V.`).
+   - Public listings redact phone numbers, emails, and serial numbers and mask full names (`Abdul W.`).
    - Private distinguishing clues stay hidden until verification is approved.
    - Finders compare incoming claims side-by-side against their hidden clues before approving or declining.
 4. **Verified Handoff & Dual-Sided Recovery**:
-   - Approval unlocks custody location, issues a handoff code (`CD-XXXXXX`), and marks both paired items `matched`.
+   - Approval unlocks custody location, issues a handoff code (`LF-XXXXXX`), and marks both paired items `matched`.
    - Confirming return marks the match **and both paired items** `recovered` so resolved items drop out of active matching.
 
 ---
@@ -51,7 +51,7 @@ Add a Google Gemini API key from [aistudio.google.com/apikey](https://aistudio.g
 ```env
 GEMINI_API_KEY=your-gemini-api-key
 ```
-> If `GEMINI_API_KEY` is omitted or rate-limited, ClaimDesk automatically falls back to its local deterministic matching engine.
+> If `GEMINI_API_KEY` is omitted or rate-limited, Lost & Found automatically falls back to its local deterministic matching engine.
 
 ---
 

@@ -21,7 +21,7 @@ import type {
   VerificationStatus,
 } from '@/types';
 
-const DEMO_STORAGE_KEY = 'claimdesk_demo_state_v2';
+const DEMO_STORAGE_KEY = 'lostandfound_demo_state_v2';
 
 export type BackendMode = 'neon' | 'supabase' | 'demo';
 

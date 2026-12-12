@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 
 function localApiDevPlugin(): Plugin {
   return {
-    name: 'claimdesk-local-api',
+    name: 'lostandfound-local-api',
     configureServer(server) {
       const env = loadEnv(server.config.mode, process.cwd(), '');
       for (const [key, value] of Object.entries(env)) {

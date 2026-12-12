@@ -1,4 +1,4 @@
--- ClaimDesk (Lost & Found Recovery Platform) — Neon PostgreSQL Schema
+-- Lost & Found Recovery Platform - Neon PostgreSQL Schema
 -- Run manually in Neon SQL Editor or let the API auto-bootstrap it on first request.
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";

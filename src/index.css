@@ -50,7 +50,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes claimdeskReveal {
+@keyframes lostAndFoundReveal {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.985);
@@ -62,7 +62,7 @@
 }
 
 .animate-fade-up {
-  animation: claimdeskReveal 0.22s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation: lostAndFoundReveal 0.22s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

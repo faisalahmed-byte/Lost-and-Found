@@ -20,7 +20,7 @@ export function ProtectedRoute({
       <div className="min-h-screen flex items-center justify-center bg-[#F6F4EF]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#D5EBE9] border-t-[#0D5C57]" />
-          <p className="text-sm font-medium text-[#57534E]">Loading ClaimDesk...</p>
+          <p className="text-sm font-medium text-[#57534E]">Loading Lost &amp; Found...</p>
         </div>
       </div>
     );

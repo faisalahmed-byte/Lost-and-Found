@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { getSql, ensureSchema } from './db';
 import { parseCookies, type ApiRequest, type ApiResponse } from './http';
 
-const COOKIE_NAME = 'claimdesk_session';
+const COOKIE_NAME = 'lostandfound_session';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 export interface SessionProfile {
@@ -15,7 +15,7 @@ export interface SessionProfile {
 }
 
 function getAuthSecret(): string {
-  const secret = (process.env.AUTH_SECRET ?? process.env.DATABASE_URL ?? 'claimdesk-dev-secret-change-in-prod').trim();
+  const secret = (process.env.AUTH_SECRET ?? process.env.DATABASE_URL ?? 'lostandfound-dev-secret-change-in-prod').trim();
   return crypto.createHash('sha256').update(secret).digest('hex');
 }
 
