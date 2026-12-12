@@ -60,7 +60,6 @@ async function main() {
   const users = [
     { email: 'abdulwasay@university.edu', name: 'Abdul Wasay', role: 'user', pass: 'demo1234' },
     { email: 'faisalahemed@university.edu', name: 'Faisal Ahemed', role: 'user', pass: 'demo1234' },
-    { email: 'priya.patel@university.edu', name: 'Priya Patel', role: 'user', pass: 'demo1234' },
     { email: 'prathyusha@university.edu', name: 'Prathyusha', role: 'admin', pass: 'admin1234' },
   ];
 
@@ -131,7 +130,7 @@ async function main() {
     },
     {
       key: 'wallet-found',
-      user: 'priya.patel@university.edu',
+      user: 'faisalahemed@university.edu',
       type: 'found',
       title: 'Black Leather Bifold Wallet (Bellroy)',
       category: 'Wallets & Money',
@@ -149,7 +148,7 @@ async function main() {
     },
     {
       key: 'bag-lost',
-      user: 'priya.patel@university.edu',
+      user: 'abdulwasay@university.edu',
       type: 'lost',
       title: 'Navy Blue Herschel Classic Backpack',
       category: 'Bags',
@@ -203,7 +202,7 @@ async function main() {
     },
     {
       key: 'keys-found',
-      user: 'priya.patel@university.edu',
+      user: 'abdulwasay@university.edu',
       type: 'found',
       title: 'Set of Silver Keys on Tile Bluetooth Fob',
       category: 'Keys',
@@ -257,7 +256,7 @@ async function main() {
     },
     {
       key: 'glasses-rec',
-      user: 'priya.patel@university.edu',
+      user: 'abdulwasay@university.edu',
       type: 'lost',
       title: 'Ray-Ban Matte Black Wayfarer Sunglasses',
       category: 'Accessories',

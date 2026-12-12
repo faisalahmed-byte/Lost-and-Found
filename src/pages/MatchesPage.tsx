@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GitMerge, Info } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, GitMerge, Info } from '@phosphor-icons/react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { MatchCard } from '@/components/matches/MatchCard';
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,17 @@ import { cn } from '@/lib/utils';
 type MatchFilter = 'all' | 'pending' | 'verified' | 'recovered' | 'dismissed';
 
 export function MatchesPage() {
-  const { currentUser, matches, dismissMatch } = useApp();
+  const { currentUser, matches, dismissMatch, refreshData } = useApp();
   const { toast } = useToast();
   const [filter, setFilter] = useState<MatchFilter>('all');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await refreshData();
+    setRefreshing(false);
+    toast({ title: 'Matches refreshed', description: 'Synced latest pairs from the database.', variant: 'info' });
+  };
 
   const filtered = useMemo(() => {
     if (filter === 'all') return matches.filter((m) => m.status !== 'dismissed');
@@ -47,9 +55,15 @@ export function MatchesPage() {
               Jaccard name matching, location, date, and color/brand signals.
             </p>
           </div>
-          <Button asChild>
-            <Link to="/report-lost">Report New Item</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={handleRefresh} disabled={refreshing}>
+              <ArrowCounterClockwise className={cn('h-4 w-4', refreshing && 'animate-spin')} weight="bold" />
+              {refreshing ? 'Refreshing...' : 'Refresh Matches'}
+            </Button>
+            <Button asChild>
+              <Link to="/report-lost">Report New Item</Link>
+            </Button>
+          </div>
         </div>
 
         {/* Disclaimer */}

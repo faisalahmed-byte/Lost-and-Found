@@ -141,7 +141,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </option>
         <option value="abdulwasay@university.edu">Abdul Wasay (user)</option>
         <option value="faisalahemed@university.edu">Faisal Ahemed (user)</option>
-        <option value="priya.patel@university.edu">Priya Patel (user)</option>
         <option value="prathyusha@university.edu">Prathyusha (admin)</option>
       </select>
     );

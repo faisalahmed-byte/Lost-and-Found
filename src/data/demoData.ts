@@ -26,14 +26,6 @@ export const DEMO_PROFILES: Profile[] = [
     email: 'faisalahemed@university.edu',
   },
   {
-    id: 'demo-user-3',
-    full_name: 'Priya Patel',
-    avatar_url: null,
-    role: 'user',
-    created_at: '2026-11-10T14:15:00Z',
-    email: 'priya.patel@university.edu',
-  },
-  {
     id: 'demo-admin-1',
     full_name: 'Prathyusha (Admin)',
     avatar_url: null,
@@ -115,7 +107,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
   },
   {
     id: 'item-found-2',
-    user_id: 'demo-user-3',
+    user_id: 'demo-user-2',
     item_type: 'found',
     title: 'Black Leather Bifold Wallet (Bellroy)',
     category: 'Wallets & Money',
@@ -134,11 +126,11 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-09T15:40:00Z',
     updated_at: '2026-12-09T15:40:00Z',
-    owner_profile: { id: 'demo-user-3', full_name: 'Priya Patel', avatar_url: null },
+    owner_profile: { id: 'demo-user-2', full_name: 'Faisal Ahemed', avatar_url: null },
   },
   {
     id: 'item-lost-3',
-    user_id: 'demo-user-3',
+    user_id: 'demo-user-1',
     item_type: 'lost',
     title: 'Navy Blue Herschel Classic Backpack',
     category: 'Bags',
@@ -157,7 +149,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-08T19:10:00Z',
     updated_at: '2026-12-08T19:10:00Z',
-    owner_profile: { id: 'demo-user-3', full_name: 'Priya Patel', avatar_url: null },
+    owner_profile: { id: 'demo-user-1', full_name: 'Abdul Wasay', avatar_url: null },
   },
   {
     id: 'item-found-3',
@@ -230,7 +222,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
   },
   {
     id: 'item-lost-5',
-    user_id: 'demo-user-3',
+    user_id: 'demo-user-1',
     item_type: 'lost',
     title: 'Ray-Ban Matte Black Wayfarer Sunglasses',
     category: 'Accessories',
@@ -249,7 +241,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'recovered',
     created_at: '2026-12-06T17:00:00Z',
     updated_at: '2026-12-07T11:00:00Z',
-    owner_profile: { id: 'demo-user-3', full_name: 'Priya Patel', avatar_url: null },
+    owner_profile: { id: 'demo-user-1', full_name: 'Abdul Wasay', avatar_url: null },
   },
   {
     id: 'item-found-5',
@@ -329,7 +321,7 @@ export const INITIAL_DEMO_NOTIFICATIONS: AppNotification[] = [
   },
   {
     id: 'notif-3',
-    user_id: 'demo-user-3',
+    user_id: 'demo-user-1',
     match_id: 'match-3',
     title: 'New AI Match: Navy Blue Backpack',
     message:
