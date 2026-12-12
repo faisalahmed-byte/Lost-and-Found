@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
-  Ban,
-  CheckCircle2,
-  RotateCcw,
-  Search,
-  ShieldAlert,
-  Sparkles,
-  Trash2,
+  ArrowCounterClockwise,
+  CheckCircle,
+  GitMerge,
+  MagnifyingGlass,
+  Prohibit,
+  ShieldWarning,
+  Trash,
   Users,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,14 +60,11 @@ export function AdminPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              <span>Role-Protected Moderation</span>
-            </div>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#181816] flex items-center gap-2">
+              <ShieldWarning className="h-6 w-6 text-[#0D5C57]" weight="duotone" />
               Admin Console
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-[#57534E]">
               Moderate reports, manage platform users, and review recovery analytics.
             </p>
           </div>
@@ -77,26 +74,34 @@ export function AdminPage() {
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <Card>
             <CardContent className="pt-5 pb-5">
-              <p className="text-xs font-medium text-slate-500">Total Reports</p>
-              <p className="mt-1 text-3xl font-extrabold text-slate-900">{items.length}</p>
+              <p className="text-xs font-medium text-[#57534E]">Total Reports</p>
+              <p className="font-mono mt-1 text-3xl font-bold text-[#181816] tabular-nums">
+                {items.length}
+              </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-5 pb-5">
-              <p className="text-xs font-medium text-slate-500">Registered Users</p>
-              <p className="mt-1 text-3xl font-extrabold text-indigo-600">{profiles.length}</p>
+              <p className="text-xs font-medium text-[#57534E]">Registered Users</p>
+              <p className="font-mono mt-1 text-3xl font-bold text-[#0D5C57] tabular-nums">
+                {profiles.length}
+              </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-5 pb-5">
-              <p className="text-xs font-medium text-slate-500">Active AI Matches</p>
-              <p className="mt-1 text-3xl font-extrabold text-sky-600">{matches.length}</p>
+              <p className="text-xs font-medium text-[#57534E]">Active AI Matches</p>
+              <p className="font-mono mt-1 text-3xl font-bold text-[#0369A1] tabular-nums">
+                {matches.length}
+              </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-5 pb-5">
-              <p className="text-xs font-medium text-slate-500">Recovery Rate</p>
-              <p className="mt-1 text-3xl font-extrabold text-emerald-600">{recoveryRate}%</p>
+              <p className="text-xs font-medium text-[#57534E]">Recovery Rate</p>
+              <p className="font-mono mt-1 text-3xl font-bold text-[#15803D] tabular-nums">
+                {recoveryRate}%
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -106,7 +111,7 @@ export function AdminPage() {
           <Card className="lg:col-span-5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-indigo-600" />
+                <GitMerge className="h-4 w-4 text-[#0D5C57]" weight="bold" />
                 Reports by Category
               </CardTitle>
             </CardHeader>
@@ -118,9 +123,9 @@ export function AdminPage() {
                     : 0;
                 return (
                   <div key={cat} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium text-slate-700">
+                    <div className="flex justify-between text-xs font-medium text-[#52504B]">
                       <span>{cat}</span>
-                      <span>
+                      <span className="font-mono tabular-nums">
                         {count} ({pct}%)
                       </span>
                     </div>
@@ -135,7 +140,7 @@ export function AdminPage() {
           <Card className="lg:col-span-7">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="h-4 w-4 text-indigo-600" />
+                <Users className="h-4 w-4 text-[#0D5C57]" weight="bold" />
                 Users Directory ({profiles.length})
               </CardTitle>
             </CardHeader>
@@ -145,11 +150,11 @@ export function AdminPage() {
                 return (
                   <div
                     key={user.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3"
+                    className="flex items-center justify-between rounded-lg border border-[#EFECE4] bg-[#FAF9F6] px-4 py-3"
                   >
                     <div>
-                      <p className="text-sm font-bold text-slate-900">{user.full_name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-bold text-[#181816]">{user.full_name}</p>
+                      <p className="text-xs text-[#57534E] tabular-nums">
                         Joined {formatDate(user.created_at)} • {reportCount} report(s)
                       </p>
                     </div>
@@ -168,7 +173,7 @@ export function AdminPage() {
           <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <CardTitle className="text-base">Manage Reported Content</CardTitle>
             <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <MagnifyingGlass className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#78756E]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -181,7 +186,7 @@ export function AdminPage() {
             {filteredItems.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-slate-200/80 p-4"
+                className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-[#DFDBD2] p-4"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -195,6 +200,8 @@ export function AdminPage() {
                           ? 'destructive'
                           : item.status === 'recovered'
                           ? 'success'
+                          : item.status === 'matched'
+                          ? 'warning'
                           : 'default'
                       }
                       className="capitalize"
@@ -202,8 +209,8 @@ export function AdminPage() {
                       {item.status}
                     </Badge>
                   </div>
-                  <p className="font-bold text-slate-900 truncate">{item.title}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-bold text-[#181816] truncate">{item.title}</p>
+                  <p className="text-xs text-[#57534E] tabular-nums">
                     {item.location} • {formatDate(item.item_date)} • By{' '}
                     {item.owner_profile?.full_name ?? 'User'}
                   </p>
@@ -223,7 +230,7 @@ export function AdminPage() {
                         });
                       }}
                     >
-                      <Ban className="h-3.5 w-3.5 text-amber-600" />
+                      <Prohibit className="h-3.5 w-3.5 text-[#B45309]" weight="bold" />
                       Remove from Feed
                     </Button>
                   ) : (
@@ -235,7 +242,7 @@ export function AdminPage() {
                         toast({ title: 'Report Restored', variant: 'success' });
                       }}
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-emerald-600" />
+                      <ArrowCounterClockwise className="h-3.5 w-3.5 text-[#15803D]" weight="bold" />
                       Restore
                     </Button>
                   )}
@@ -249,7 +256,7 @@ export function AdminPage() {
                         toast({ title: 'Marked Recovered', variant: 'success' });
                       }}
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <CheckCircle className="h-3.5 w-3.5 text-[#15803D]" weight="fill" />
                       Resolve
                     </Button>
                   )}
@@ -262,7 +269,7 @@ export function AdminPage() {
                       toast({ title: 'Report Permanently Deleted', variant: 'info' });
                     }}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash className="h-3.5 w-3.5" weight="bold" />
                     Delete
                   </Button>
                 </div>

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { CheckCircle, Info, WarningCircle, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 export type ToastVariant = 'success' | 'error' | 'info' | 'warning';
@@ -55,31 +55,39 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={item.id}
             className={cn(
               'pointer-events-auto flex items-start gap-3 rounded-xl border bg-white p-4 shadow-soft animate-fade-up',
-              item.variant === 'success' && 'border-emerald-200',
-              item.variant === 'error' && 'border-rose-200',
-              item.variant === 'warning' && 'border-amber-200',
-              item.variant === 'info' && 'border-indigo-200'
+              item.variant === 'success' && 'border-[#BBE7CA]',
+              item.variant === 'error' && 'border-[#F8CFC0]',
+              item.variant === 'warning' && 'border-[#F6DBA2]',
+              item.variant === 'info' && 'border-[#B8DDD9]'
             )}
           >
             <div className="mt-0.5 shrink-0">
-              {item.variant === 'success' && <CheckCircle2 className="h-5 w-5 text-emerald-600" />}
-              {item.variant === 'error' && <AlertCircle className="h-5 w-5 text-rose-600" />}
-              {item.variant === 'warning' && <AlertCircle className="h-5 w-5 text-amber-600" />}
-              {item.variant === 'info' && <Info className="h-5 w-5 text-indigo-600" />}
+              {item.variant === 'success' && (
+                <CheckCircle className="h-5 w-5 text-[#15803D]" weight="fill" />
+              )}
+              {item.variant === 'error' && (
+                <WarningCircle className="h-5 w-5 text-[#B93815]" weight="fill" />
+              )}
+              {item.variant === 'warning' && (
+                <WarningCircle className="h-5 w-5 text-[#B45309]" weight="fill" />
+              )}
+              {item.variant === 'info' && (
+                <Info className="h-5 w-5 text-[#0D5C57]" weight="fill" />
+              )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+              <p className="text-sm font-semibold text-[#181816]">{item.title}</p>
               {item.description && (
-                <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                <p className="mt-0.5 text-xs text-[#57534E] leading-relaxed">{item.description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismiss(item.id)}
               aria-label="Close notification"
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-[#8C887F] hover:text-[#181816] transition-colors cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" weight="bold" />
             </button>
           </div>
         ))}

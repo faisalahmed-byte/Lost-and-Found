@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CheckCircle2,
-  Edit3,
-  FilePlus2,
-  FolderKanban,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+  CheckCircle,
+  FilePlus,
+  FolderOpen,
+  GitMerge,
+  PencilSimple,
+  Trash,
+} from '@phosphor-icons/react';
 import { ItemCard } from '@/components/items/ItemCard';
 import { ItemForm } from '@/components/items/ItemForm';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -64,7 +64,7 @@ export function MyReportsPage() {
     }
     toast({
       title: 'Marked as Recovered!',
-      description: `"${item.title}" is now resolved.`,
+      description: `"${item.title}" and its linked match are now closed.`,
       variant: 'success',
     });
   };
@@ -85,16 +85,18 @@ export function MyReportsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">My Reports</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Edit reports (automatically recalculates AI matches), mark recovered, or inspect
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#181816]">
+              My Reports
+            </h1>
+            <p className="mt-1 text-sm text-[#57534E]">
+              Edit reports (automatically recalculates match scores), mark recovered, or inspect
               matches.
             </p>
           </div>
           <div className="flex gap-2">
             <Button asChild size="sm">
               <Link to="/report-lost">
-                <FilePlus2 className="h-4 w-4" />
+                <FilePlus className="h-4 w-4" weight="bold" />
                 Report Lost
               </Link>
             </Button>
@@ -121,10 +123,10 @@ export function MyReportsPage() {
               type="button"
               onClick={() => setTab(t.key)}
               className={cn(
-                'rounded-xl px-4 py-2 text-xs font-semibold transition-colors',
+                'rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
                 tab === t.key
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                  ? 'bg-[#0D5C57] text-white'
+                  : 'bg-white text-[#52504B] border border-[#DFDBD2] hover:bg-[#FAF9F6]'
               )}
             >
               {t.label}
@@ -136,6 +138,14 @@ export function MyReportsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((item) => {
               const count = itemMatchCounts.get(item.id) ?? 0;
+              const itemMatches = matches.filter(
+                (m) => (m.lost_item_id === item.id || m.found_item_id === item.id) && m.status !== 'dismissed'
+              );
+              const hasVerifiedMatch = itemMatches.some((m) => m.status === 'verified');
+              const hasPendingOnly = itemMatches.length > 0 && !hasVerifiedMatch;
+              const canMarkRecovered =
+                item.status !== 'recovered' &&
+                (!hasPendingOnly || currentUser?.role === 'admin');
               return (
                 <ItemCard
                   key={item.id}
@@ -143,13 +153,13 @@ export function MyReportsPage() {
                   footerAction={
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-500">AI Matches:</span>
+                        <span className="text-[#57534E]">AI Matches:</span>
                         {count > 0 ? (
                           <Link
                             to="/matches"
-                            className="inline-flex items-center gap-1 font-bold text-indigo-600 hover:underline"
+                            className="inline-flex items-center gap-1 font-bold text-[#0D5C57] hover:underline tabular-nums"
                           >
-                            <Sparkles className="h-3.5 w-3.5" />
+                            <GitMerge className="h-3.5 w-3.5" weight="bold" />
                             {count} Match{count > 1 ? 'es' : ''}
                           </Link>
                         ) : (
@@ -164,28 +174,33 @@ export function MyReportsPage() {
                           className="flex-1"
                           onClick={() => setEditingItem(item)}
                         >
-                          <Edit3 className="h-3.5 w-3.5" />
+                          <PencilSimple className="h-3.5 w-3.5" weight="bold" />
                           Edit
                         </Button>
-                        {item.status !== 'recovered' && (
+                        {canMarkRecovered && (
                           <Button
                             size="sm"
                             variant="success"
                             className="flex-1"
                             onClick={() => handleMarkRecovered(item)}
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <CheckCircle className="h-3.5 w-3.5" weight="fill" />
                             Recovered
+                          </Button>
+                        )}
+                        {item.status !== 'recovered' && hasPendingOnly && currentUser?.role !== 'admin' && (
+                          <Button asChild size="sm" variant="secondary" className="flex-1">
+                            <Link to={`/matches/${itemMatches[0].id}`}>Verify First</Link>
                           </Button>
                         )}
                         <Button
                           size="sm"
                           variant="ghost"
                           aria-label="Delete report"
-                          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          className="text-[#B93815] hover:bg-[#FEF1EC] hover:text-[#9A2D10]"
                           onClick={() => setDeletingItem(item)}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash className="h-3.5 w-3.5" weight="bold" />
                         </Button>
                       </div>
                     </div>
@@ -196,9 +211,9 @@ export function MyReportsPage() {
           </div>
         ) : (
           <EmptyState
-            icon={FolderKanban}
+            icon={FolderOpen}
             title="No reports in this category"
-            description="Create a lost or found item report to start automatic AI matching."
+            description="Create a lost or found item report to start automatic matching."
             action={
               <Button asChild>
                 <Link to="/report-lost">Create Report</Link>
@@ -213,7 +228,7 @@ export function MyReportsPage() {
         open={Boolean(editingItem)}
         onClose={() => setEditingItem(null)}
         title="Edit Report"
-        description="Saving changes automatically recalculates AI match scores."
+        description="Saving changes automatically recalculates match scores."
         maxWidthClass="max-w-3xl"
       >
         {editingItem && (
@@ -235,7 +250,7 @@ export function MyReportsPage() {
         description="This permanently removes the report and its associated match records."
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-[#52504B]">
             Are you sure you want to delete <strong>{deletingItem?.title}</strong>?
           </p>
           <div className="flex justify-end gap-2">

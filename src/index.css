@@ -4,26 +4,30 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222.2 47.4% 11.2%;
+    --background: 43 29% 95%;
+    --foreground: 60 5% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 47.4% 11.2%;
+    --card-foreground: 60 5% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 47.4% 11.2%;
-    --primary: 243.4 75.4% 58.6%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 214 95% 95%;
-    --secondary-foreground: 221.2 83.2% 45%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 243 100% 96%;
-    --accent-foreground: 243.4 75.4% 50%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 243.4 75.4% 58.6%;
+    --popover-foreground: 60 5% 9%;
+    --primary: 176 75% 21%;
+    --primary-foreground: 43 33% 98%;
+    --secondary: 40 24% 91%;
+    --secondary-foreground: 176 75% 18%;
+    --muted: 40 20% 92%;
+    --muted-foreground: 35 6% 36%;
+    --accent: 174 36% 93%;
+    --accent-foreground: 176 75% 20%;
+    --destructive: 14 79% 40%;
+    --destructive-foreground: 0 0% 99%;
+    --border: 40 17% 85%;
+    --input: 40 16% 82%;
+    --ring: 176 75% 21%;
     --radius: 0.75rem;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   * {
@@ -33,19 +37,39 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Bricolage Grotesque', 'Onest', system-ui, sans-serif;
+  }
 }
 
-@keyframes fadeSlideUp {
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes claimdeskReveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .animate-fade-up {
-  animation: fadeSlideUp 0.28s ease-out forwards;
+  animation: claimdeskReveal 0.22s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up {
+    animation: none;
+  }
 }

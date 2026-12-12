@@ -2,20 +2,22 @@ import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
+  CaretDown,
   Compass,
-  FilePlus2,
-  FolderKanban,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  PackageCheck,
-  Search,
-  ShieldAlert,
-  Sparkles,
+  Database,
+  FilePlus,
+  FolderOpen,
+  GitMerge,
+  House,
+  List,
+  MagnifyingGlass,
+  Package,
+  ShieldWarning,
+  SignOut,
   User,
   Users,
   X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,18 +28,21 @@ import { cn, getInitials } from '@/lib/utils';
 interface NavItem {
   to: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; weight?: 'regular' | 'bold' | 'duotone' }>;
   badge?: number;
   adminOnly?: boolean;
 }
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const {
+    backendMode,
     isDemoMode,
+    aiAvailable,
     currentUser,
     profiles,
     matches,
     unreadCount,
+    signIn,
     signOut,
     switchDemoUser,
   } = useApp();
@@ -45,18 +50,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(isDemoMode);
 
   const pendingMatchesCount = matches.filter((m) => m.status === 'pending').length;
 
   const navItems: NavItem[] = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/browse', label: 'Browse Items', icon: Compass },
-    { to: '/report-lost', label: 'Report Lost', icon: FilePlus2 },
-    { to: '/report-found', label: 'Report Found', icon: PackageCheck },
+    { to: '/dashboard', label: 'Dashboard', icon: House },
+    { to: '/browse', label: 'Property Registry', icon: Compass },
+    { to: '/report-lost', label: 'Report Lost', icon: FilePlus },
+    { to: '/report-found', label: 'Report Found', icon: Package },
     {
       to: '/matches',
       label: 'AI Matches',
-      icon: Sparkles,
+      icon: GitMerge,
       badge: pendingMatchesCount > 0 ? pendingMatchesCount : undefined,
     },
     {
@@ -65,10 +71,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       icon: Bell,
       badge: unreadCount > 0 ? unreadCount : undefined,
     },
-    { to: '/my-reports', label: 'My Reports', icon: FolderKanban },
+    { to: '/my-reports', label: 'My Reports', icon: FolderOpen },
     { to: '/profile', label: 'Profile', icon: User },
     ...(currentUser?.role === 'admin'
-      ? [{ to: '/admin', label: 'Admin Panel', icon: ShieldAlert, adminOnly: true }]
+      ? [{ to: '/admin', label: 'Admin Panel', icon: ShieldWarning, adminOnly: true }]
       : []),
   ];
 
@@ -84,11 +90,70 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     navigate('/');
   };
 
+  const handleAccountSwitch = async (value: string, closeMobile?: boolean) => {
+    if (!value) return;
+    if (isDemoMode) {
+      switchDemoUser(value);
+      toast({
+        title: 'Switched Demo Account',
+        description: 'Exploring platform from selected user perspective.',
+        variant: 'info',
+      });
+    } else {
+      const pass = value === 'prathyusha@university.edu' ? 'admin1234' : 'demo1234';
+      const res = await signIn(value, pass);
+      if (res.error) {
+        toast({ title: 'Switch failed', description: res.error, variant: 'error' });
+      } else {
+        toast({
+          title: 'Switched Account',
+          description: `Signed in as ${value}`,
+          variant: 'success',
+        });
+      }
+    }
+    if (closeMobile) setMobileMenuOpen(false);
+  };
+
+  const renderAccountSelect = (closeMobile?: boolean) =>
+    isDemoMode ? (
+      <select
+        aria-label="Switch demo account"
+        value={currentUser?.id ?? ''}
+        onChange={(e) => handleAccountSwitch(e.target.value, closeMobile)}
+        className="w-full rounded-md border border-[#D5D0C5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#181816] focus:outline-none focus:ring-2 focus:ring-[#0D5C57]"
+      >
+        {profiles.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.full_name} ({p.role})
+          </option>
+        ))}
+      </select>
+    ) : (
+      <select
+        aria-label="Switch demo account"
+        value={currentUser?.email ?? ''}
+        onChange={(e) => handleAccountSwitch(e.target.value, closeMobile)}
+        className="w-full rounded-md border border-[#D5D0C5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#181816] focus:outline-none focus:ring-2 focus:ring-[#0D5C57]"
+      >
+        <option value="" disabled>
+          Select seeded account...
+        </option>
+        <option value="abdulwasay@university.edu">Abdul Wasay (user)</option>
+        <option value="faisalahemed@university.edu">Faisal Ahemed (user)</option>
+        <option value="priya.patel@university.edu">Priya Patel (user)</option>
+        <option value="prathyusha@university.edu">Prathyusha (admin)</option>
+      </select>
+    );
+
+  const dbLabel =
+    backendMode === 'supabase' || backendMode === 'neon' ? 'Database Synced' : 'Demo Sandbox';
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F6F4EF] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200/80 bg-white z-30">
-        <div className="flex h-16 items-center justify-between px-5 border-b border-slate-100">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#DFDBD2] bg-white z-30">
+        <div className="flex h-16 items-center justify-between px-5 border-b border-[#EFECE4]">
           <BrandLogo to="/dashboard" />
         </div>
 
@@ -101,19 +166,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+                    'flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-[#E7F3F2] text-[#0D5C57] font-semibold'
+                      : 'text-[#52504B] hover:bg-[#F6F4EF] hover:text-[#181816]'
                   )
                 }
               >
                 <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" weight="bold" />
                   <span>{item.label}</span>
                 </span>
                 {item.badge !== undefined && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-bold text-white">
+                  <span className="tabular-nums inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-[#0D5C57] px-1.5 text-[11px] font-bold text-white">
                     {item.badge}
                   </span>
                 )}
@@ -122,46 +187,45 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-slate-100 p-4 space-y-3">
-          {isDemoMode && (
-            <div className="rounded-xl bg-amber-50 border border-amber-200/80 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
-                <Users className="h-3.5 w-3.5" />
-                <span>Demo Account Switcher</span>
-              </div>
-              <select
-                aria-label="Switch demo account"
-                value={currentUser?.id ?? ''}
-                onChange={(e) => {
-                  switchDemoUser(e.target.value);
-                  toast({
-                    title: 'Switched Demo Account',
-                    description: 'Exploring platform from selected user perspective.',
-                    variant: 'info',
-                  });
-                }}
-                className="mt-2 w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        <div className="border-t border-[#EFECE4] p-4 space-y-3">
+          {(isDemoMode || (backendMode === 'neon' && import.meta.env.VITE_DISABLE_QUICK_DEMO !== 'true')) && (
+            <div className="rounded-lg bg-[#FAF9F6] border border-[#DFDBD2]">
+              <button
+                type="button"
+                aria-expanded={switcherOpen}
+                onClick={() => setSwitcherOpen((prev) => !prev)}
+                className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-[#57534E] hover:text-[#181816] transition-colors cursor-pointer"
               >
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.full_name} ({p.role})
-                  </option>
-                ))}
-              </select>
+                <span className="flex items-center gap-1.5">
+                  <Users className="h-3.5 w-3.5" weight="bold" />
+                  <span>{isDemoMode ? 'Demo Account Switcher' : 'Demo Switcher'}</span>
+                </span>
+                <CaretDown
+                  className={cn(
+                    'h-3.5 w-3.5 transition-transform duration-150',
+                    switcherOpen && 'rotate-180'
+                  )}
+                  weight="bold"
+                />
+              </button>
+
+              {switcherOpen && (
+                <div className="border-t border-[#EFECE4] p-2.5">{renderAccountSelect()}</div>
+              )}
             </div>
           )}
 
           {currentUser ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F6F4EF] border border-[#E6E2D8] p-2.5">
               <Link to="/profile" className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0D5C57] text-xs font-bold text-white">
                   {getInitials(currentUser.full_name)}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-slate-900">
+                  <p className="truncate text-xs font-bold text-[#181816]">
                     {currentUser.full_name}
                   </p>
-                  <p className="truncate text-[11px] text-slate-500 capitalize">
+                  <p className="truncate text-[11px] text-[#78756E] capitalize">
                     {currentUser.role}
                   </p>
                 </div>
@@ -171,9 +235,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 onClick={handleSignOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-rose-600 transition-colors"
+                className="rounded-md p-1.5 text-[#78756E] hover:bg-white hover:text-[#B93815] transition-colors cursor-pointer"
               >
-                <LogOut className="h-4 w-4" />
+                <SignOut className="h-4 w-4" weight="bold" />
               </button>
             </div>
           ) : (
@@ -187,47 +251,55 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Main Content Wrapper */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#DFDBD2] bg-white/95 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="rounded-lg p-2 text-[#52504B] hover:bg-[#EFECE4] lg:hidden cursor-pointer"
               aria-label="Open menu"
             >
-              <Menu className="h-5 w-5" />
+              <List className="h-5 w-5" weight="bold" />
             </button>
             <div className="lg:hidden">
               <BrandLogo to="/dashboard" compact />
             </div>
 
-            <form onSubmit={handleGlobalSearch} className="hidden sm:flex items-center relative w-72 md:w-96">
-              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+            <form
+              onSubmit={handleGlobalSearch}
+              className="hidden sm:flex items-center relative w-72 md:w-96"
+            >
+              <MagnifyingGlass className="pointer-events-none absolute left-3 h-4 w-4 text-[#78756E]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search lost or found items, brands, locations..."
-                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                placeholder="Search property registry by item, color, or place..."
+                className="h-9 w-full rounded-lg border border-[#D5D0C5] bg-[#FAF9F6] pl-9 pr-3 text-sm text-[#181816] placeholder:text-[#8C887F] focus:bg-white focus:border-[#0D5C57] focus:outline-none focus:ring-2 focus:ring-[#0D5C57]/20"
               />
             </form>
           </div>
 
           <div className="flex items-center gap-2.5">
             {isDemoMode && (
-              <Badge variant="warning" className="hidden sm:inline-flex">
-                Demo Mode
+              <Badge
+                variant="warning"
+                className="hidden sm:inline-flex font-mono text-[11px]"
+                title={aiAvailable ? 'Gemini AI + Deterministic Fallback ready' : 'Local Deterministic Matcher active'}
+              >
+                <Database className="h-3 w-3" weight="bold" />
+                {dbLabel}
               </Badge>
             )}
 
             <Link
               to="/notifications"
-              className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors"
+              className="relative rounded-lg border border-[#DFDBD2] bg-white p-2 text-[#52504B] hover:bg-[#F6F4EF] hover:text-[#0D5C57] transition-colors"
               aria-label="Notifications"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-4 w-4" weight="bold" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B93815] px-1 text-[10px] font-bold text-white">
                   {unreadCount}
                 </span>
               )}
@@ -236,12 +308,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             {currentUser ? (
               <Link
                 to="/profile"
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1.5 pr-3 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-2 rounded-lg border border-[#DFDBD2] bg-white py-1 pl-1.5 pr-3 hover:bg-[#F6F4EF] transition-colors"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-[11px] font-bold text-white">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0D5C57] text-[11px] font-bold text-white">
                   {getInitials(currentUser.full_name)}
                 </div>
-                <span className="hidden md:inline text-xs font-semibold text-slate-700 max-w-[120px] truncate">
+                <span className="hidden md:inline text-xs font-semibold text-[#181816] max-w-[120px] truncate">
                   {currentUser.full_name}
                 </span>
               </Link>
@@ -262,23 +334,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile Slide-out Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-50 bg-[#181816]/40 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            className="h-full w-72 bg-white p-5 shadow-xl flex flex-col justify-between"
+            className="h-full w-72 bg-white p-5 border-r border-[#DFDBD2] flex flex-col justify-between"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center justify-between pb-4 border-b border-[#EFECE4]">
                 <BrandLogo to="/dashboard" />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close menu"
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                  className="rounded-lg p-1.5 text-[#52504B] hover:bg-[#EFECE4]"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-5 w-5" weight="bold" />
                 </button>
               </div>
               <nav className="mt-4 space-y-1">
@@ -291,19 +363,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                       onClick={() => setMobileMenuOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium',
+                          'flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium',
                           isActive
-                            ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-50'
+                            ? 'bg-[#E7F3F2] text-[#0D5C57] font-semibold'
+                            : 'text-[#52504B] hover:bg-[#F6F4EF]'
                         )
                       }
                     >
                       <span className="flex items-center gap-3">
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-4 w-4" weight="bold" />
                         {item.label}
                       </span>
                       {item.badge !== undefined && (
-                        <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                        <span className="tabular-nums rounded-md bg-[#0D5C57] px-2 py-0.5 text-[11px] font-bold text-white">
                           {item.badge}
                         </span>
                       )}
@@ -313,29 +385,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </nav>
             </div>
 
-            <div className="space-y-3 border-t border-slate-100 pt-4">
-              {isDemoMode && (
+            <div className="space-y-3 border-t border-[#EFECE4] pt-4">
+              {(isDemoMode || (backendMode === 'neon' && import.meta.env.VITE_DISABLE_QUICK_DEMO !== 'true')) && (
                 <div>
-                  <p className="text-xs font-semibold text-slate-500 mb-1">Switch Demo User</p>
-                  <select
-                    value={currentUser?.id ?? ''}
-                    onChange={(e) => {
-                      switchDemoUser(e.target.value);
-                      setMobileMenuOpen(false);
-                    }}
-                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
-                  >
-                    {profiles.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.full_name} ({p.role})
-                      </option>
-                    ))}
-                  </select>
+                  <p className="text-xs font-semibold text-[#57534E] mb-1">Switch Demo User</p>
+                  {renderAccountSelect(true)}
                 </div>
               )}
               {currentUser && (
                 <Button variant="outline" className="w-full" onClick={handleSignOut}>
-                  <LogOut className="h-4 w-4" />
+                  <SignOut className="h-4 w-4" weight="bold" />
                   Sign Out
                 </Button>
               )}
@@ -347,14 +406,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-20 flex items-center justify-around border-t border-slate-200 bg-white/95 py-2 backdrop-blur-md lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-20 flex items-center justify-around border-t border-[#DFDBD2] bg-white/95 py-2 backdrop-blur-sm lg:hidden"
       >
         {[
-          { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
-          { to: '/browse', label: 'Browse', icon: Compass },
-          { to: '/report-lost', label: 'Report', icon: FilePlus2 },
-          { to: '/matches', label: 'Matches', icon: Sparkles, badge: pendingMatchesCount },
-          { to: '/my-reports', label: 'Mine', icon: FolderKanban },
+          { to: '/dashboard', label: 'Home', icon: House },
+          { to: '/browse', label: 'Registry', icon: Compass },
+          { to: '/report-lost', label: 'Report', icon: FilePlus },
+          { to: '/matches', label: 'Matches', icon: GitMerge, badge: pendingMatchesCount },
+          { to: '/my-reports', label: 'Mine', icon: FolderOpen },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -364,14 +423,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               className={({ isActive }) =>
                 cn(
                   'relative flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium',
-                  isActive ? 'text-indigo-600 font-semibold' : 'text-slate-500'
+                  isActive ? 'text-[#0D5C57] font-semibold' : 'text-[#78756E]'
                 )
               }
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-5 w-5" weight="bold" />
               <span>{item.label}</span>
               {item.badge ? (
-                <span className="absolute right-0.5 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[9px] font-bold text-white">
+                <span className="tabular-nums absolute right-0.5 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D5C57] px-1 text-[9px] font-bold text-white">
                   {item.badge}
                 </span>
               ) : null}

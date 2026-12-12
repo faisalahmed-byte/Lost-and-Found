@@ -2,16 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  Calendar,
-  CheckCircle2,
+  CalendarBlank,
+  CheckCircle,
+  GitMerge,
   Lock,
   MapPin,
-  Send,
+  PaperPlaneRight,
   ShieldCheck,
-  Sparkles,
   User,
   XCircle,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
 import { getMatchConfidenceLabel } from '@/lib/matching';
 import { maskDisplayName, redactSensitiveDetails } from '@/lib/privacy';
-import { formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 
 export function MatchDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -52,7 +52,7 @@ export function MatchDetailsPage() {
     return (
       <AppLayout>
         <EmptyState
-          icon={Sparkles}
+          icon={GitMerge}
           title="Match not found"
           description="This match record may have been removed or is not accessible to your account."
           action={
@@ -69,11 +69,27 @@ export function MatchDetailsPage() {
   const found = match.found_item;
   const { label, tone } = getMatchConfidenceLabel(match.match_score);
   const breakdown = match.matching_reasons;
+  const usingGemini = breakdown?.semanticProvider === 'gemini';
 
   const isLostOwner = currentUser?.id === lost.user_id;
   const isFoundOwner = currentUser?.id === found.user_id;
   const isParticipant = isLostOwner || isFoundOwner || currentUser?.role === 'admin';
   const isVerified = match.status === 'verified' || match.status === 'recovered';
+  const isRecovered =
+    match.status === 'recovered' ||
+    lost.status === 'recovered' ||
+    found.status === 'recovered';
+  const hasPendingRequest = matchVerifications.some((v) => v.status === 'pending');
+
+  const handoffCode = `LF-${match.id.replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()}`;
+
+  const currentStage = isRecovered
+    ? 4
+    : isVerified
+    ? 3
+    : matchVerifications.length > 0
+    ? 2
+    : 1;
 
   const handleSubmitProof = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,22 +125,22 @@ export function MatchDetailsPage() {
   };
 
   const handleMarkRecovered = async (itemId: string) => {
-    const { error } = await markItemRecovered(itemId);
+    const { error } = await markItemRecovered(itemId, match.id);
     if (error) {
       toast({ title: 'Permission Error', description: error, variant: 'error' });
       return;
     }
     toast({
       title: 'Item Marked as Recovered!',
-      description: 'Congratulations on reuniting this item with its owner.',
+      description: 'Both paired reports and this match are now closed as recovered.',
       variant: 'success',
     });
   };
 
   const scoreFactors = [
     { label: 'Category Similarity (25%)', value: breakdown?.categoryScore ?? 0 },
-    { label: 'Semantic Description (30%)', value: breakdown?.descriptionScore ?? 0 },
-    { label: 'Item Name Match (15%)', value: breakdown?.titleScore ?? 0 },
+    { label: 'Cosine Semantic Match (30%)', value: breakdown?.descriptionScore ?? 0 },
+    { label: 'Jaccard Item Name (15%)', value: breakdown?.titleScore ?? 0 },
     { label: 'Location Proximity (15%)', value: breakdown?.locationScore ?? 0 },
     { label: 'Date Proximity (10%)', value: breakdown?.dateScore ?? 0 },
     { label: 'Color & Brand (5%)', value: breakdown?.colorBrandScore ?? 0 },
@@ -138,13 +154,13 @@ export function MatchDetailsPage() {
           <div className="flex items-center gap-3">
             <Button asChild variant="outline" size="sm">
               <Link to="/matches">
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" weight="bold" />
                 Back
               </Link>
             </Button>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#181816] tabular-nums">
                   {Math.round(match.match_score)}% Match Details
                 </h1>
                 <Badge
@@ -154,47 +170,92 @@ export function MatchDetailsPage() {
                 >
                   {label}
                 </Badge>
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {usingGemini ? 'Gemini AI + Weighted Engine' : 'Deterministic Fallback Engine'}
+                </Badge>
               </div>
-              <p className="text-xs text-slate-500">
-                AI similarity score highlights potential matches and never proves ownership alone.
+              <p className="text-xs text-[#57534E]">
+                Similarity score highlights potential matches and never proves ownership alone.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isLostOwner && lost.status !== 'recovered' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {isVerified && isLostOwner && lost.status !== 'recovered' && (
               <Button
                 variant="success"
                 size="sm"
                 onClick={() => handleMarkRecovered(lost.id)}
               >
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle className="h-4 w-4" weight="fill" />
                 Mark My Lost Item Recovered
               </Button>
             )}
-            {isFoundOwner && found.status !== 'recovered' && (
+            {isVerified && isFoundOwner && found.status !== 'recovered' && (
               <Button
                 variant="success"
                 size="sm"
                 onClick={() => handleMarkRecovered(found.id)}
               >
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle className="h-4 w-4" weight="fill" />
                 Mark Found Item Returned
               </Button>
             )}
-            {match.status === 'pending' && (
+            {currentUser?.role === 'admin' && match.status === 'pending' && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={async () => {
-                  await dismissMatch(match.id);
+                  const res = await dismissMatch(match.id);
+                  if (res.error) {
+                    toast({ title: 'Action Failed', description: res.error, variant: 'error' });
+                    return;
+                  }
                   toast({ title: 'Match Dismissed', variant: 'info' });
                 }}
               >
-                <XCircle className="h-4 w-4" />
+                <XCircle className="h-4 w-4" weight="bold" />
                 Not a Match
               </Button>
             )}
+          </div>
+        </div>
+
+        {/* Closed-Loop Recovery Stepper */}
+        <div className="rounded-xl border border-[#DFDBD2] bg-white p-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { step: 1, title: 'Candidate Matched', desc: 'Scored via AI + fallback' },
+              { step: 2, title: 'Proof Submitted', desc: 'Private clues sent' },
+              { step: 3, title: 'Ownership Verified', desc: 'Custody details unlocked' },
+              { step: 4, title: 'Item Recovered', desc: 'Closed loop complete' },
+            ].map((s) => {
+              const active = currentStage >= s.step;
+              return (
+                <div
+                  key={s.step}
+                  className={cn(
+                    'rounded-lg border px-3 py-2.5 transition-colors',
+                    active
+                      ? 'border-[#B8DDD9] bg-[#E7F3F2]/70 text-[#0D5C57]'
+                      : 'border-[#EFECE4] bg-[#FAF9F6] text-[#78756E]'
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        'font-mono flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold',
+                        active ? 'bg-[#0D5C57] text-white' : 'bg-[#DFDBD2] text-[#52504B]'
+                      )}
+                    >
+                      {s.step}
+                    </span>
+                    <span className="text-xs font-bold">{s.title}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] opacity-85">{s.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -205,15 +266,15 @@ export function MatchDetailsPage() {
             { item: found, roleLabel: 'Found Report', isOwner: isFoundOwner, badge: 'found' as const },
           ].map(({ item, roleLabel, isOwner, badge }) => (
             <Card key={item.id} className="overflow-hidden">
-              <div className="h-56 bg-slate-100 border-b border-slate-100">
+              <div className="h-56 bg-[#F6F4EF] border-b border-[#EFECE4]">
                 {item.image_url ? (
                   <img
                     src={item.image_url}
                     alt={item.title}
-                    className="h-full w-full object-contain bg-slate-50"
+                    className="h-full w-full object-contain bg-[#FAF9F6]"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                  <div className="flex h-full items-center justify-center text-sm text-[#8C887F]">
                     No photo provided
                   </div>
                 )}
@@ -225,34 +286,34 @@ export function MatchDetailsPage() {
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">{item.title}</h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  <h2 className="font-display text-lg font-bold text-[#181816]">{item.title}</h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#52504B]">
                     {redactSensitiveDetails(item.description)}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3.5 text-xs">
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <MapPin className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F6F4EF] border border-[#E6E2D8] p-3.5 text-xs">
+                  <div className="flex items-center gap-1.5 text-[#181816]">
+                    <MapPin className="h-3.5 w-3.5 text-[#0D5C57] shrink-0" weight="bold" />
                     <span className="font-medium">{item.location}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <Calendar className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                  <div className="flex items-center gap-1.5 text-[#181816] tabular-nums">
+                    <CalendarBlank className="h-3.5 w-3.5 text-[#0D5C57] shrink-0" weight="bold" />
                     <span className="font-medium">{formatDate(item.item_date)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Color:</span>{' '}
-                    <strong className="text-slate-700">{item.color || 'Not specified'}</strong>
+                    <span className="text-[#78756E]">Color:</span>{' '}
+                    <strong className="text-[#181816]">{item.color || 'Not specified'}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400">Brand:</span>{' '}
-                    <strong className="text-slate-700">{item.brand || 'Not specified'}</strong>
+                    <span className="text-[#78756E]">Brand:</span>{' '}
+                    <strong className="text-[#181816]">{item.brand || 'Not specified'}</strong>
                   </div>
-                  <div className="col-span-2 flex items-center gap-1.5 text-slate-700 pt-1 border-t border-slate-200/70">
-                    <User className="h-3.5 w-3.5 text-slate-400" />
+                  <div className="col-span-2 flex items-center gap-1.5 text-[#52504B] pt-2 border-t border-[#DFDBD2]">
+                    <User className="h-3.5 w-3.5 text-[#78756E]" weight="bold" />
                     <span>
                       Reported by:{' '}
-                      <strong>
+                      <strong className="text-[#181816]">
                         {isOwner || isVerified
                           ? item.owner_profile?.full_name || 'Verified User'
                           : maskDisplayName(item.owner_profile?.full_name)}
@@ -262,21 +323,21 @@ export function MatchDetailsPage() {
                 </div>
 
                 {/* Sensitive Clues Protection */}
-                <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5 text-xs">
-                  <div className="flex items-center gap-1.5 font-bold text-indigo-900">
+                <div className="rounded-xl border border-[#B8DDD9] bg-[#E7F3F2]/60 p-3.5 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-[#0D5C57]">
                     {isOwner || isVerified ? (
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      <ShieldCheck className="h-4 w-4 text-[#15803D]" weight="bold" />
                     ) : (
-                      <Lock className="h-4 w-4 text-indigo-600" />
+                      <Lock className="h-4 w-4 text-[#0D5C57]" weight="bold" />
                     )}
                     <span>Distinguishing Ownership Clues</span>
                   </div>
                   {isOwner || isVerified ? (
-                    <p className="mt-1 text-slate-800">
+                    <p className="mt-1 text-[#181816]">
                       {item.distinguishing_features || 'No private clues entered.'}
                     </p>
                   ) : (
-                    <p className="mt-1 text-indigo-800/80">
+                    <p className="mt-1 text-[#2E4F4C]">
                       Protected to prevent false claims. Revealed only to the item owner or after
                       ownership verification is approved.
                     </p>
@@ -285,9 +346,9 @@ export function MatchDetailsPage() {
 
                 {/* Custody location for found item (unlocked once verified or owner) */}
                 {item.item_type === 'found' && item.custody_location && (
-                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3.5 text-xs">
-                    <p className="font-bold text-emerald-900">Custody / Handoff Location</p>
-                    <p className="mt-1 text-emerald-800">
+                  <div className="rounded-xl border border-[#BBE7CA] bg-[#ECFDF3]/70 p-3.5 text-xs">
+                    <p className="font-bold text-[#15803D]">Custody / Handoff Location</p>
+                    <p className="mt-1 text-[#14532D]">
                       {isOwner || isVerified
                         ? item.custody_location
                         : 'Unlocked after ownership verification is approved by the finder.'}
@@ -305,24 +366,26 @@ export function MatchDetailsPage() {
           <Card className="lg:col-span-5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-indigo-600" />
-                Weighted AI Score Breakdown
+                <GitMerge className="h-4 w-4 text-[#0D5C57]" weight="bold" />
+                Weighted Similarity Breakdown
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {scoreFactors.map((factor) => (
                 <div key={factor.label} className="space-y-1">
-                  <div className="flex justify-between text-xs font-medium text-slate-600">
+                  <div className="flex justify-between text-xs font-medium text-[#52504B]">
                     <span>{factor.label}</span>
-                    <span className="font-bold text-slate-900">{Math.round(factor.value)}%</span>
+                    <span className="font-mono font-bold text-[#181816] tabular-nums">
+                      {Math.round(factor.value)}%
+                    </span>
                   </div>
                   <Progress value={factor.value} className="h-2" />
                 </div>
               ))}
 
               {breakdown?.reasons?.length ? (
-                <div className="pt-2 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-slate-500 mb-2">Matching Signals</p>
+                <div className="pt-3 border-t border-[#EFECE4]">
+                  <p className="text-xs font-semibold text-[#57534E] mb-2">Matching Signals</p>
                   <div className="flex flex-wrap gap-1.5">
                     {breakdown.reasons.map((r) => (
                       <Badge key={r} variant="default">
@@ -339,35 +402,51 @@ export function MatchDetailsPage() {
           <Card id="verify" className="lg:col-span-7">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <ShieldCheck className="h-4 w-4 text-[#15803D]" weight="bold" />
                 Secure Ownership Verification Workflow
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               {isVerified && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                  <p className="font-bold flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    Ownership Verified!
-                  </p>
-                  <p className="mt-1 text-xs">
-                    Custody location: <strong>{found.custody_location || 'Coordinate in-app'}</strong>.
-                    Once the item is physically returned, the report owner can click &ldquo;Mark
-                    Recovered&rdquo;.
+                <div className="rounded-xl border border-[#BBE7CA] bg-[#ECFDF3] p-4 text-sm text-[#14532D] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <CheckCircle className="h-4 w-4 text-[#15803D]" weight="fill" />
+                      {isRecovered ? 'Item Recovered & Closed!' : 'Ownership Verified!'}
+                    </p>
+                    <span className="font-mono rounded-md bg-white border border-[#BBE7CA] px-2.5 py-0.5 text-xs font-bold text-[#15803D]">
+                      Handoff Code: {handoffCode}
+                    </span>
+                  </div>
+                  <p className="text-xs">
+                    Custody location:{' '}
+                    <strong>{found.custody_location || 'Coordinate in-app'}</strong>.{' '}
+                    {!isRecovered &&
+                      'Once the item is physically returned, confirm handoff using the green recovery button above to close both reports.'}
                   </p>
                 </div>
               )}
 
+              {/* Finder reference reminder when reviewing claims */}
+              {isFoundOwner && !isVerified && found.distinguishing_features && (
+                <div className="rounded-xl border border-[#F6DBA2] bg-[#FEF7E6] p-3.5 text-xs text-[#92400E]">
+                  <p className="font-bold">Your Private Found-Item Clues (Compare Against Claims)</p>
+                  <p className="mt-1">{found.distinguishing_features}</p>
+                </div>
+              )}
+
               {/* Submit Verification Form */}
-              {isParticipant && !isVerified && (
+              {isParticipant && !isVerified && !hasPendingRequest && (
                 <form onSubmit={handleSubmitProof} className="space-y-3">
                   <Label htmlFor="proof-msg">
-                    Send Ownership Proof / Verification Message
+                    {isFoundOwner
+                      ? 'Request Additional Ownership Detail from Seeker'
+                      : 'Send Ownership Proof / Verification Message'}
                   </Label>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#57534E]">
                     Describe private distinguishing details (initials, lockscreen, contents,
-                    scratches) so the other user can confirm ownership without exposing your phone
-                    number publicly.
+                    scratches) so the finder can confirm ownership without exposing personal contact
+                    numbers publicly.
                   </p>
                   <Textarea
                     id="proof-msg"
@@ -377,20 +456,20 @@ export function MatchDetailsPage() {
                     rows={3}
                   />
                   <Button type="submit" disabled={submitting}>
-                    <Send className="h-4 w-4" />
+                    <PaperPlaneRight className="h-4 w-4" weight="bold" />
                     {submitting ? 'Sending...' : 'Send Verification Request'}
                   </Button>
                 </form>
               )}
 
               {/* Verification Requests Thread */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="space-y-3 pt-2 border-t border-[#EFECE4]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#78756E]">
                   Verification Requests ({matchVerifications.length})
                 </h3>
 
                 {matchVerifications.length === 0 ? (
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-[#57534E]">
                     No verification requests submitted yet for this match.
                   </p>
                 ) : (
@@ -402,10 +481,10 @@ export function MatchDetailsPage() {
                       return (
                         <div
                           key={req.id}
-                          className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
+                          className="rounded-xl border border-[#DFDBD2] bg-[#FAF9F6] p-4 space-y-2.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-800">
+                            <span className="text-xs font-bold text-[#181816]">
                               From:{' '}
                               {currentUser?.id === req.requester_id
                                 ? 'You'
@@ -424,7 +503,7 @@ export function MatchDetailsPage() {
                               {req.status}
                             </Badge>
                           </div>
-                          <p className="text-sm text-slate-700 leading-relaxed">{req.message}</p>
+                          <p className="text-sm text-[#2E2C28] leading-relaxed">{req.message}</p>
 
                           {canRespond && (
                             <div className="flex flex-wrap gap-2 pt-1">
@@ -433,7 +512,7 @@ export function MatchDetailsPage() {
                                 variant="success"
                                 onClick={() => handleRespond(req.id, 'approved')}
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <CheckCircle className="h-3.5 w-3.5" weight="fill" />
                                 Approve Ownership
                               </Button>
                               <Button
@@ -441,7 +520,7 @@ export function MatchDetailsPage() {
                                 variant="outline"
                                 onClick={() => handleRespond(req.id, 'rejected')}
                               >
-                                <XCircle className="h-3.5 w-3.5" />
+                                <XCircle className="h-3.5 w-3.5" weight="bold" />
                                 Decline
                               </Button>
                             </div>

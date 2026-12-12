@@ -6,7 +6,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       type={type}
       className={cn(
-        'flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-10 w-full rounded-lg border border-[#D5D0C5] bg-white px-3 py-2 text-sm text-[#181816] placeholder:text-[#8C887F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D5C57]/25 focus-visible:border-[#0D5C57] disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       ref={ref}
@@ -22,7 +22,7 @@ export const Textarea = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <textarea
     className={cn(
-      'flex min-h-[96px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex min-h-[96px] w-full rounded-lg border border-[#D5D0C5] bg-white px-3 py-2 text-sm text-[#181816] placeholder:text-[#8C887F] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D5C57]/25 focus-visible:border-[#0D5C57] disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     ref={ref}
@@ -37,7 +37,7 @@ export const Label = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <label
     ref={ref}
-    className={cn('text-sm font-medium text-slate-700 leading-none', className)}
+    className={cn('text-sm font-medium text-[#2E2C28] leading-none', className)}
     {...props}
   />
 ));

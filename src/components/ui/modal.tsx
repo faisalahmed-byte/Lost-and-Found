@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { X } from 'lucide-react';
+import { X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 interface ModalProps {
@@ -32,7 +32,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#181816]/45 p-4 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -40,25 +40,25 @@ export function Modal({
     >
       <div
         className={cn(
-          'relative w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl animate-fade-up',
+          'relative w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DFDBD2] bg-white p-6 shadow-soft animate-fade-up',
           maxWidthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#EFECE4]">
           <div>
-            <h2 id="modal-title" className="text-lg font-bold text-slate-900">
+            <h2 id="modal-title" className="font-display text-lg font-bold text-[#181816]">
               {title}
             </h2>
-            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+            {description && <p className="mt-1 text-sm text-[#57534E]">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            className="rounded-lg p-1.5 text-[#78756E] hover:bg-[#EFECE4] hover:text-[#181816] transition-colors cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" weight="bold" />
           </button>
         </div>
         <div className="pt-4">{children}</div>

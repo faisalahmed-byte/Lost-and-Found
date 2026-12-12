@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  CheckCircle2,
+  CheckCircle,
   Compass,
-  FilePlus2,
-  PackageCheck,
-  Search,
-  Sparkles,
-} from 'lucide-react';
+  FilePlus,
+  GitMerge,
+  MagnifyingGlass,
+  Package,
+} from '@phosphor-icons/react';
 import { ItemCard } from '@/components/items/ItemCard';
 import { ItemDetailModal } from '@/components/items/ItemDetailModal';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -47,36 +47,33 @@ export function DashboardPage() {
     <AppLayout>
       <div className="space-y-8">
         {/* Welcome Banner */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-indigo-100 bg-white p-6 shadow-card">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-              AI Recovery Workspace
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 rounded-xl border border-[#DFDBD2] bg-white p-6">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#181816]">
               Welcome back, {currentUser?.full_name.split(' ')[0] ?? 'Explorer'}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Track active reports, review AI match confidence scores, and verify item handoffs.
+            <p className="mt-1 text-sm text-[#57534E]">
+              Track active reports, review match scores, and verify item handoffs.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
-            <Button asChild>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <Button asChild size="sm" className="whitespace-nowrap">
               <Link to="/report-lost">
-                <FilePlus2 className="h-4 w-4" />
+                <FilePlus className="h-4 w-4" weight="bold" />
                 Report Lost Item
               </Link>
             </Button>
-            <Button asChild variant="secondary">
+            <Button asChild variant="secondary" size="sm" className="whitespace-nowrap">
               <Link to="/report-found">
-                <PackageCheck className="h-4 w-4" />
+                <Package className="h-4 w-4" weight="bold" />
                 Report Found Item
               </Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" size="sm" className="whitespace-nowrap">
               <Link to="/browse">
-                <Compass className="h-4 w-4" />
-                Browse Items
+                <Compass className="h-4 w-4" weight="bold" />
+                Property Registry
               </Link>
             </Button>
           </div>
@@ -88,30 +85,30 @@ export function DashboardPage() {
             {
               label: 'Total Lost Items',
               value: totalLost,
-              icon: Search,
-              bg: 'bg-rose-50',
-              color: 'text-rose-600',
+              icon: MagnifyingGlass,
+              bg: 'bg-[#FEF1EC]',
+              color: 'text-[#B93815]',
             },
             {
               label: 'Total Found Items',
               value: totalFound,
-              icon: PackageCheck,
-              bg: 'bg-sky-50',
-              color: 'text-sky-600',
+              icon: Package,
+              bg: 'bg-[#ECF6FD]',
+              color: 'text-[#0369A1]',
             },
             {
               label: 'Potential Matches',
               value: potentialMatches,
-              icon: Sparkles,
-              bg: 'bg-indigo-50',
-              color: 'text-indigo-600',
+              icon: GitMerge,
+              bg: 'bg-[#E7F3F2]',
+              color: 'text-[#0D5C57]',
             },
             {
               label: 'Recovered Items',
               value: recoveredCount,
-              icon: CheckCircle2,
-              bg: 'bg-emerald-50',
-              color: 'text-emerald-600',
+              icon: CheckCircle,
+              bg: 'bg-[#ECFDF3]',
+              color: 'text-[#15803D]',
             },
           ].map((stat) => {
             const Icon = stat.icon;
@@ -119,13 +116,15 @@ export function DashboardPage() {
               <Card key={stat.label}>
                 <CardContent className="pt-5 pb-5 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">{stat.label}</p>
-                    <p className="mt-1 text-3xl font-extrabold text-slate-900">{stat.value}</p>
+                    <p className="text-xs font-medium text-[#57534E]">{stat.label}</p>
+                    <p className="font-mono mt-1 text-3xl font-bold text-[#181816] tabular-nums">
+                      {stat.value}
+                    </p>
                   </div>
                   <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-2xl ${stat.bg} ${stat.color}`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.bg} ${stat.color}`}
                   >
-                    <Icon className="h-6 w-6" />
+                    <Icon className="h-6 w-6" weight="duotone" />
                   </div>
                 </CardContent>
               </Card>
@@ -137,15 +136,15 @@ export function DashboardPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Recent AI Matches</h2>
-              <p className="text-xs text-slate-500">
-                Top candidate pairs ranked by our 6-factor similarity engine
+              <h2 className="font-display text-lg font-bold text-[#181816]">Recent AI Matches</h2>
+              <p className="text-xs text-[#57534E]">
+                Top candidate pairs ranked by our 6-factor similarity + fallback engine
               </p>
             </div>
             <Button asChild variant="ghost" size="sm">
               <Link to="/matches">
                 View All Matches
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" weight="bold" />
               </Link>
             </Button>
           </div>
@@ -153,12 +152,16 @@ export function DashboardPage() {
           {recentMatches.length > 0 ? (
             <div className="space-y-4">
               {recentMatches.map((m) => (
-                <MatchCard key={m.id} match={m} onDismiss={handleDismiss} />
+                <MatchCard
+                  key={m.id}
+                  match={m}
+                  onDismiss={currentUser?.role === 'admin' ? handleDismiss : undefined}
+                />
               ))}
             </div>
           ) : (
             <EmptyState
-              icon={Sparkles}
+              icon={GitMerge}
               title="No active matches yet"
               description="Once lost and found items share matching attributes above 60%, they appear here automatically."
               action={
@@ -174,13 +177,15 @@ export function DashboardPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Recent Community Reports</h2>
-              <p className="text-xs text-slate-500">Latest lost and found submissions</p>
+              <h2 className="font-display text-lg font-bold text-[#181816]">
+                Recent Community Reports
+              </h2>
+              <p className="text-xs text-[#57534E]">Latest lost and found submissions</p>
             </div>
             <Button asChild variant="ghost" size="sm">
               <Link to="/browse">
                 Browse All
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" weight="bold" />
               </Link>
             </Button>
           </div>

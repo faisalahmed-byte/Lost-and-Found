@@ -11,19 +11,19 @@ import type {
 export const DEMO_PROFILES: Profile[] = [
   {
     id: 'demo-user-1',
-    full_name: 'Elena Vance',
+    full_name: 'Abdul Wasay',
     avatar_url: null,
     role: 'user',
     created_at: '2026-11-01T09:00:00Z',
-    email: 'elena.vance@university.edu',
+    email: 'abdulwasay@university.edu',
   },
   {
     id: 'demo-user-2',
-    full_name: 'Marcus Chen',
+    full_name: 'Faisal Ahemed',
     avatar_url: null,
     role: 'user',
     created_at: '2026-11-04T11:30:00Z',
-    email: 'marcus.chen@university.edu',
+    email: 'faisalahemed@university.edu',
   },
   {
     id: 'demo-user-3',
@@ -35,11 +35,11 @@ export const DEMO_PROFILES: Profile[] = [
   },
   {
     id: 'demo-admin-1',
-    full_name: 'Alex Rivera (Admin)',
+    full_name: 'Prathyusha (Admin)',
     avatar_url: null,
     role: 'admin',
     created_at: '2026-10-15T08:00:00Z',
-    email: 'admin@lostandfound.ai',
+    email: 'prathyusha@university.edu',
   },
 ];
 
@@ -65,7 +65,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-10T16:20:00Z',
     updated_at: '2026-12-10T16:20:00Z',
-    owner_profile: { id: 'demo-user-1', full_name: 'Elena Vance', avatar_url: null },
+    owner_profile: { id: 'demo-user-1', full_name: 'Abdul Wasay', avatar_url: null },
   },
   {
     id: 'item-found-1',
@@ -88,7 +88,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-10T18:05:00Z',
     updated_at: '2026-12-10T18:05:00Z',
-    owner_profile: { id: 'demo-user-2', full_name: 'Marcus Chen', avatar_url: null },
+    owner_profile: { id: 'demo-user-2', full_name: 'Faisal Ahemed', avatar_url: null },
   },
   {
     id: 'item-lost-2',
@@ -111,7 +111,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-09T14:00:00Z',
     updated_at: '2026-12-09T14:00:00Z',
-    owner_profile: { id: 'demo-user-1', full_name: 'Elena Vance', avatar_url: null },
+    owner_profile: { id: 'demo-user-1', full_name: 'Abdul Wasay', avatar_url: null },
   },
   {
     id: 'item-found-2',
@@ -180,7 +180,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-08T20:00:00Z',
     updated_at: '2026-12-08T20:00:00Z',
-    owner_profile: { id: 'demo-user-2', full_name: 'Marcus Chen', avatar_url: null },
+    owner_profile: { id: 'demo-user-2', full_name: 'Faisal Ahemed', avatar_url: null },
   },
   {
     id: 'item-lost-4',
@@ -203,7 +203,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-11T08:45:00Z',
     updated_at: '2026-12-11T08:45:00Z',
-    owner_profile: { id: 'demo-user-2', full_name: 'Marcus Chen', avatar_url: null },
+    owner_profile: { id: 'demo-user-2', full_name: 'Faisal Ahemed', avatar_url: null },
   },
   {
     id: 'item-found-4',
@@ -226,7 +226,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'active',
     created_at: '2026-12-11T16:10:00Z',
     updated_at: '2026-12-11T16:10:00Z',
-    owner_profile: { id: 'demo-user-1', full_name: 'Elena Vance', avatar_url: null },
+    owner_profile: { id: 'demo-user-1', full_name: 'Abdul Wasay', avatar_url: null },
   },
   {
     id: 'item-lost-5',
@@ -272,7 +272,7 @@ export const INITIAL_DEMO_ITEMS: ItemReport[] = [
     status: 'recovered',
     created_at: '2026-12-05T12:25:00Z',
     updated_at: '2026-12-06T09:15:00Z',
-    owner_profile: { id: 'demo-user-2', full_name: 'Marcus Chen', avatar_url: null },
+    owner_profile: { id: 'demo-user-2', full_name: 'Faisal Ahemed', avatar_url: null },
   },
 ];
 
@@ -361,7 +361,7 @@ export const INITIAL_DEMO_VERIFICATIONS: VerificationRequest[] = [
     created_at: '2026-12-11T10:15:00Z',
     requester_profile: {
       id: 'demo-user-1',
-      full_name: 'Elena Vance',
+      full_name: 'Abdul Wasay',
       avatar_url: null,
     },
   },

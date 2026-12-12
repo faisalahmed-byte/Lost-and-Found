@@ -4,26 +4,23 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors transition-transform duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D5C57] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F4EF] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] cursor-pointer',
   {
     variants: {
       variant: {
-        default:
-          'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:scale-[0.99]',
+        default: 'bg-[#0D5C57] text-[#FAF9F6] hover:bg-[#094541]',
         secondary:
-          'bg-blue-50 text-indigo-700 hover:bg-blue-100 border border-blue-200/70',
+          'bg-[#E7F3F2] text-[#0D5C57] hover:bg-[#D5EBE9] border border-[#B8DDD9]',
         outline:
-          'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900',
-        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-        destructive:
-          'bg-rose-600 text-white shadow-sm hover:bg-rose-700',
-        success:
-          'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
+          'border border-[#D5D0C5] bg-white text-[#181816] hover:bg-[#EFECE4]',
+        ghost: 'text-[#52504B] hover:bg-[#EFECE4] hover:text-[#181816]',
+        destructive: 'bg-[#B93815] text-white hover:bg-[#9A2D10]',
+        success: 'bg-[#15803D] text-white hover:bg-[#116831]',
       },
       size: {
         default: 'h-10 px-4 py-2',
         sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-11 rounded-xl px-6 text-base',
+        lg: 'h-11 rounded-lg px-6 text-sm',
         icon: 'h-9 w-9',
       },
     },

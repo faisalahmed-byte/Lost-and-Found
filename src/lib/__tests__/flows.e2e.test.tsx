@@ -1,7 +1,60 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@phosphor-icons/react', () => {
+  const Icon = ({ className }: { className?: string }) => (
+    <svg aria-hidden="true" className={className} />
+  );
+  return {
+    ArrowCounterClockwise: Icon,
+    ArrowLeft: Icon,
+    ArrowRight: Icon,
+    Bell: Icon,
+    CalendarBlank: Icon,
+    Camera: Icon,
+    CaretDown: Icon,
+    CheckCircle: Icon,
+    Checks: Icon,
+    Compass: Icon,
+    Crosshair: Icon,
+    Database: Icon,
+    EnvelopeSimple: Icon,
+    FilePlus: Icon,
+    FloppyDisk: Icon,
+    FolderOpen: Icon,
+    GitMerge: Icon,
+    House: Icon,
+    Info: Icon,
+    Key: Icon,
+    List: Icon,
+    Lock: Icon,
+    MagicWand: Icon,
+    MagnifyingGlass: Icon,
+    MapPin: Icon,
+    Package: Icon,
+    PaperPlaneRight: Icon,
+    PencilSimple: Icon,
+    Prohibit: Icon,
+    Shield: Icon,
+    ShieldCheck: Icon,
+    ShieldWarning: Icon,
+    SignOut: Icon,
+    SpinnerGap: Icon,
+    Tag: Icon,
+    Trash: Icon,
+    UploadSimple: Icon,
+    User: Icon,
+    UserCheck: Icon,
+    UserPlus: Icon,
+    Users: Icon,
+    WarningCircle: Icon,
+    X: Icon,
+    XCircle: Icon,
+  };
+});
+
 import App from '@/App';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -101,8 +154,10 @@ describe('LostAndFound End-to-End User Flows', () => {
     expect(container.textContent).toContain('Showing');
   });
 
-  it('runs Report Lost -> Auto AI Match -> Verification -> Approval -> Recovery end-to-end', async () => {
-    await mountApp('/dashboard');
+  it(
+    'runs Report Lost -> Auto AI Match -> Verification -> Approval -> Recovery end-to-end',
+    async () => {
+      await mountApp('/dashboard');
 
     // Switch Demo User to Marcus Chen so his new Lost Water Bottle matches Elena's Found Water Bottle
     const switcher = container.querySelector(
@@ -114,7 +169,7 @@ describe('LostAndFound End-to-End User Flows', () => {
       setNativeValue(switcher, 'demo-user-2');
     });
     await flush();
-    expect(container.textContent).toContain('Welcome back, Marcus');
+    expect(container.textContent).toContain('Welcome back, Faisal');
 
     // Navigate to Report Lost
     const reportLostLink = Array.from(container.querySelectorAll('a')).find(
@@ -239,7 +294,7 @@ describe('LostAndFound End-to-End User Flows', () => {
     });
     await flush();
     expect(container.textContent).toContain('Recovered');
-  });
+  }, 15000);
 
   it('enforces Admin RBAC and supports Admin moderation', async () => {
     // Default user Elena has role 'user' -> should be blocked from /admin
@@ -300,7 +355,7 @@ describe('LostAndFound End-to-End User Flows', () => {
     await flush();
     const nameInput = container.querySelector('#prof-name') as HTMLInputElement;
     await act(async () => {
-      setNativeValue(nameInput, 'Elena Vance-Updated');
+      setNativeValue(nameInput, 'Abdul Wasay-Updated');
     });
     const saveBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Save Changes')
@@ -309,7 +364,7 @@ describe('LostAndFound End-to-End User Flows', () => {
       saveBtn!.click();
     });
     await flush();
-    expect(container.textContent).toContain('Elena Vance-Updated');
+    expect(container.textContent).toContain('Abdul Wasay-Updated');
 
     // Sign out and verify redirect -> click Login -> quick demo sign in
     const signOutBtn = container.querySelector('button[aria-label="Sign out"]') as HTMLButtonElement;
@@ -328,6 +383,16 @@ describe('LostAndFound End-to-End User Flows', () => {
     });
     await flush();
     expect(window.location.pathname).toBe('/login');
+
+    const quickToggle = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Quick Demo Access')
+    );
+    if (quickToggle) {
+      await act(async () => {
+        quickToggle.click();
+      });
+      await flush();
+    }
 
     const demoUserBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Demo User')

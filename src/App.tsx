@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { AppProvider } from '@/context/AppContext';
 import { ToastProvider } from '@/context/ToastContext';
@@ -16,11 +17,22 @@ import { ReportFoundPage } from '@/pages/ReportFoundPage';
 import { ReportLostPage } from '@/pages/ReportLostPage';
 import { SignupPage } from '@/pages/SignupPage';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <ToastProvider>
       <AppProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />

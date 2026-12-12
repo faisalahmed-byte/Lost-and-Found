@@ -92,4 +92,36 @@ describe('AI Matching Engine', () => {
     expect(getMatchConfidenceLabel(65).label).toBe('Possible Match');
     expect(getMatchConfidenceLabel(45).label).toBe('Low Confidence');
   });
+
+  it('matches items accurately from descriptions alone even when neither item has an image', async () => {
+    const lostNoImg = makeItem({
+      id: 'l-noimg',
+      user_id: 'u1',
+      item_type: 'lost',
+      image_url: null,
+      title: 'Black Sony WH-1000XM5 Headphones',
+      description: 'Left matte black Sony wireless noise cancelling headphones in room 204.',
+      color: 'Black',
+      brand: 'Sony',
+      location: 'Engineering Hall Room 204',
+    });
+    const foundNoImg = makeItem({
+      id: 'f-noimg',
+      user_id: 'u2',
+      item_type: 'found',
+      image_url: null,
+      title: 'Sony Matte Black Wireless Headphones',
+      description: 'Found black Sony noise cancelling over-ear headphones on desk in room 204.',
+      color: 'Black',
+      brand: 'Sony',
+      location: 'Engineering Hall 204',
+    });
+
+    const matches = await findMatchesForItem(lostNoImg, [lostNoImg, foundNoImg], {
+      useRemoteSemantic: false,
+    });
+    expect(matches).toHaveLength(1);
+    expect(matches[0].score).toBeGreaterThanOrEqual(75);
+    expect(matches[0].breakdown.semanticProvider).toBe('local-tfidf');
+  });
 });

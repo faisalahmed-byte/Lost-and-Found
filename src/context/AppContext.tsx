@@ -6,7 +6,7 @@ import {
   INITIAL_DEMO_NOTIFICATIONS,
   INITIAL_DEMO_VERIFICATIONS,
 } from '@/data/demoData';
-import { findMatchesForItem } from '@/lib/matching';
+import { calculateMatchSync, findMatchesForItem } from '@/lib/matching';
 import { validateImageFile } from '@/lib/privacy';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type {
@@ -21,7 +21,9 @@ import type {
   VerificationStatus,
 } from '@/types';
 
-const DEMO_STORAGE_KEY = 'lostandfound_demo_state_v1';
+const DEMO_STORAGE_KEY = 'claimdesk_demo_state_v2';
+
+export type BackendMode = 'neon' | 'supabase' | 'demo';
 
 interface DemoStoredState {
   currentUserId: string | null;
@@ -58,8 +60,32 @@ function loadDemoState(): DemoStoredState {
   }
 }
 
+async function apiJson<T>(url: string, init?: RequestInit): Promise<{ data?: T; error?: string; status: number }> {
+  try {
+    const res = await fetch(url, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      ...init,
+    });
+    const text = await res.text();
+    const parsed = text ? (JSON.parse(text) as T & { error?: string }) : ({} as T & { error?: string });
+    if (!res.ok) {
+      return { status: res.status, error: parsed.error || `Request failed (${res.status})` };
+    }
+    return { status: res.status, data: parsed };
+  } catch (err) {
+    return {
+      status: 0,
+      error: err instanceof Error ? err.message : 'Network error',
+    };
+  }
+}
+
 interface AppContextValue {
+  backendMode: BackendMode;
+  backendReady: boolean;
   isDemoMode: boolean;
+  aiAvailable: boolean;
   isLoading: boolean;
   currentUser: Profile | null;
   profiles: Profile[];
@@ -82,7 +108,10 @@ interface AppContextValue {
   // Storage
   uploadItemImage: (file: File) => Promise<{ url?: string; error?: string }>;
   // Items & Matching
-  createReport: (input: NewItemInput) => Promise<{
+  createReport: (
+    input: NewItemInput,
+    options?: { targetMatchItemId?: string }
+  ) => Promise<{
     item?: ItemReport;
     matchesCreated: MatchRecord[];
     error?: string;
@@ -92,7 +121,11 @@ interface AppContextValue {
     updates: Partial<NewItemInput>
   ) => Promise<{ item?: ItemReport; matchesCreated: number; error?: string }>;
   deleteReport: (itemId: string) => Promise<{ error?: string }>;
-  markItemRecovered: (itemId: string) => Promise<{ error?: string }>;
+  markItemRecovered: (itemId: string, matchId?: string) => Promise<{ error?: string }>;
+  linkExistingMatch: (
+    lostItemId: string,
+    foundItemId: string
+  ) => Promise<{ match?: MatchRecord; error?: string }>;
   // Matches & Verification
   dismissMatch: (matchId: string) => Promise<{ error?: string }>;
   submitVerificationRequest: (
@@ -115,20 +148,28 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const isDemoMode = !isSupabaseConfigured;
+  const isTestEnv = import.meta.env?.MODE === 'test';
+  const [backendMode, setBackendMode] = useState<BackendMode>(
+    !isTestEnv && isSupabaseConfigured ? 'supabase' : 'demo'
+  );
+  const [backendReady, setBackendReady] = useState<boolean>(isTestEnv);
+  const [aiAvailable, setAiAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [items, setItems] = useState<ItemReport[]>([]);
   const [matches, setMatches] = useState<MatchRecord[]>([]);
+  const [publicStats, setPublicStats] = useState<PlatformStats | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
+
+  const isDemoMode = backendMode === 'demo';
 
   const persistDemo = useCallback((next: DemoStoredState) => {
     try {
       localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // Ignore storage quota errors in restricted environments
+      // Ignore storage quota errors
     }
   }, []);
 
@@ -145,6 +186,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const loadNeonData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [authRes, itemsRes] = await Promise.all([
+        apiJson<{ user: Profile | null }>('/api/auth'),
+        apiJson<{ items: ItemReport[]; stats?: PlatformStats }>('/api/items'),
+      ]);
+
+      const fetchedItems = itemsRes.data?.items ?? [];
+      setItems(fetchedItems);
+      if (itemsRes.data?.stats) {
+        setPublicStats(itemsRes.data.stats);
+      }
+
+      const user = authRes.data?.user ?? null;
+      setCurrentUser(user);
+
+      if (user) {
+        const [matchesRes, notifRes, verifRes, adminRes] = await Promise.all([
+          apiJson<{ matches: MatchRecord[] }>('/api/matches'),
+          apiJson<{ notifications: AppNotification[] }>('/api/notifications'),
+          apiJson<{ verifications: VerificationRequest[] }>('/api/verifications'),
+          user.role === 'admin'
+            ? apiJson<{ profiles: Profile[] }>('/api/admin')
+            : Promise.resolve({ status: 200, data: { profiles: [user] } }),
+        ]);
+
+        setMatches(hydrateMatches(matchesRes.data?.matches ?? [], fetchedItems));
+        setNotifications(notifRes.data?.notifications ?? []);
+        setVerifications(verifRes.data?.verifications ?? []);
+        setProfiles(adminRes.data?.profiles ?? [user]);
+      } else {
+        setMatches([]);
+        setNotifications([]);
+        setVerifications([]);
+        setProfiles([]);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [hydrateMatches]);
 
   const loadSupabaseData = useCallback(async () => {
     if (!supabase) return;
@@ -268,62 +351,76 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(false);
   }, [hydrateMatches]);
 
+  // Detect active backend (Neon API -> Supabase -> Demo Sandbox)
   useEffect(() => {
-    if (isDemoMode) {
+    if (isTestEnv) {
+      setBackendMode('demo');
+      setAiAvailable(false);
       loadDemoData();
       return;
     }
 
-    loadSupabaseData();
-    if (!supabase) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const health = await apiJson<{ mode: 'neon' | 'demo'; aiAvailable: boolean }>('/api/health');
+        if (cancelled) return;
 
+        if (health.data) {
+          setAiAvailable(Boolean(health.data.aiAvailable));
+          if (health.data.mode === 'neon') {
+            setBackendMode('neon');
+            await loadNeonData();
+            return;
+          }
+        }
+
+        if (isSupabaseConfigured) {
+          setBackendMode('supabase');
+          await loadSupabaseData();
+        } else {
+          setBackendMode('demo');
+          loadDemoData();
+        }
+      } finally {
+        if (!cancelled) setBackendReady(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isTestEnv, loadDemoData, loadNeonData, loadSupabaseData]);
+
+  // Supabase auth & realtime listeners when running in supabase mode
+  useEffect(() => {
+    if (backendMode !== 'supabase' || !supabase) return;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
       loadSupabaseData();
     });
-
     return () => {
       subscription.unsubscribe();
     };
-  }, [isDemoMode, loadDemoData, loadSupabaseData]);
+  }, [backendMode, loadSupabaseData]);
 
-  // Supabase Realtime subscription for notifications & matches
   useEffect(() => {
-    if (isDemoMode || !supabase || !currentUser) return;
+    if (backendMode !== 'supabase' || !supabase || !currentUser) return;
     const client = supabase;
-
     const channel = client
       .channel(`user-realtime-${currentUser.id}`)
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${currentUser.id}`,
-        },
-        () => {
-          loadSupabaseData();
-        }
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${currentUser.id}` },
+        () => loadSupabaseData()
       )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'matches',
-        },
-        () => {
-          loadSupabaseData();
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => loadSupabaseData())
       .subscribe();
-
     return () => {
       client.removeChannel(channel);
     };
-  }, [isDemoMode, currentUser, loadSupabaseData]);
+  }, [backendMode, currentUser, loadSupabaseData]);
 
   const syncDemoSnapshot = useCallback(
     (patch: Partial<DemoStoredState>) => {
@@ -343,10 +440,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ==================== AUTH ACTIONS ====================
   const signIn = async (email: string, password: string): Promise<{ error?: string }> => {
+    if (backendMode === 'neon') {
+      const res = await apiJson<{ user: Profile }>('/api/auth', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'login', email, password }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
+
     if (isDemoMode) {
       const found = profiles.find((p) => p.email?.toLowerCase() === email.trim().toLowerCase());
       if (!found) {
-        return { error: 'No demo account matches that email. Try elena.vance@university.edu or use quick demo sign-in.' };
+        return {
+          error:
+            'No demo account matches that email. Try abdulwasay@university.edu or use quick demo sign-in.',
+        };
       }
       if (password.length < 4) {
         return { error: 'Password must be at least 4 characters.' };
@@ -368,6 +478,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     email: string,
     password: string
   ): Promise<{ error?: string }> => {
+    if (backendMode === 'neon') {
+      const res = await apiJson<{ user: Profile }>('/api/auth', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'signup', fullName, email, password }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
+
     if (isDemoMode) {
       const exists = profiles.some((p) => p.email?.toLowerCase() === email.trim().toLowerCase());
       if (exists) {
@@ -392,9 +512,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: {
-        data: { full_name: fullName.trim() },
-      },
+      options: { data: { full_name: fullName.trim() } },
     });
     if (error) return { error: error.message };
     await loadSupabaseData();
@@ -402,6 +520,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithGoogle = async (): Promise<{ error?: string }> => {
+    if (backendMode === 'neon') {
+      return { error: 'Use email & password sign-in with Neon database accounts.' };
+    }
     if (isDemoMode) {
       const demoUser = profiles[0] ?? DEMO_PROFILES[0];
       setCurrentUser(demoUser);
@@ -418,6 +539,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    if (backendMode === 'neon') {
+      await apiJson('/api/auth', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'logout' }),
+      });
+      setCurrentUser(null);
+      setMatches([]);
+      setNotifications([]);
+      setVerifications([]);
+      return;
+    }
     if (isDemoMode) {
       setCurrentUser(null);
       syncDemoSnapshot({ currentUserId: null });
@@ -432,6 +564,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     email: string
   ): Promise<{ error?: string; message?: string }> => {
     if (!email.trim()) return { error: 'Please enter your email address.' };
+    if (backendMode === 'neon') {
+      return {
+        message: 'Contact your workspace admin or create a new account if you forgot your password.',
+      };
+    }
     if (isDemoMode) {
       return {
         message: `Demo Mode: A simulated password reset link has been generated for ${email.trim()}.`,
@@ -468,6 +605,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const cleanName = updates.full_name.trim();
     if (cleanName.length < 2) return { error: 'Full name must be at least 2 characters.' };
 
+    if (backendMode === 'neon') {
+      const res = await apiJson<{ user: Profile }>('/api/auth', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'update-profile',
+          fullName: cleanName,
+          avatarUrl: updates.avatar_url,
+        }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
+
     if (isDemoMode) {
       const updatedUser: Profile = {
         ...currentUser,
@@ -499,7 +650,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const check = validateImageFile(file);
     if (!check.valid) return { error: check.error };
 
-    if (isDemoMode || !supabase) {
+    // Both Demo Mode and Neon Postgres store base64 image data URLs cleanly (max 5 MB validated)
+    if (backendMode !== 'supabase' || !supabase) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -526,31 +678,82 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ==================== CREATE REPORT + AUTO MATCH ====================
   const createReport = async (
-    input: NewItemInput
+    input: NewItemInput,
+    options?: { targetMatchItemId?: string }
   ): Promise<{ item?: ItemReport; matchesCreated: MatchRecord[]; error?: string }> => {
     if (!currentUser) {
       return { matchesCreated: [], error: 'Please sign in to submit a report.' };
     }
 
+    if (backendMode === 'neon') {
+      const res = await apiJson<{ item: ItemReport; matchesCreated: MatchRecord[] }>('/api/items', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, targetMatchItemId: options?.targetMatchItemId }),
+      });
+      if (res.error || !res.data) {
+        return { matchesCreated: [], error: res.error || 'Failed to save report.' };
+      }
+
+      // If user initiated a direct claim/found link for a specific registry item and score was <60%, link explicitly
+      let matchesCreated = res.data.matchesCreated ?? [];
+      if (options?.targetMatchItemId) {
+        const target = items.find((i) => i.id === options.targetMatchItemId);
+        if (target && target.user_id !== currentUser.id && target.item_type !== res.data.item.item_type) {
+          const alreadyLinked = matchesCreated.some(
+            (m) => m.lost_item_id === target.id || m.found_item_id === target.id
+          );
+          if (!alreadyLinked) {
+            const lostItem = res.data.item.item_type === 'lost' ? res.data.item : target;
+            const foundItem = res.data.item.item_type === 'found' ? res.data.item : target;
+            const { score, breakdown } = calculateMatchSync(lostItem, foundItem);
+            const linkRes = await apiJson<{ match: MatchRecord }>('/api/matches', {
+              method: 'POST',
+              body: JSON.stringify({
+                lostItemId: lostItem.id,
+                foundItemId: foundItem.id,
+                score: Math.max(score, 65),
+                breakdown: {
+                  ...breakdown,
+                  reasons: Array.from(new Set(['Direct claim link', ...breakdown.reasons])),
+                },
+              }),
+            });
+            if (linkRes.data?.match) {
+              matchesCreated = [linkRes.data.match, ...matchesCreated];
+            }
+          }
+        }
+      }
+
+      await loadNeonData();
+      return { item: res.data.item, matchesCreated };
+    }
+
     const now = new Date().toISOString();
 
     if (isDemoMode) {
+      const cleanTitle = input.title.trim() || (input.image_url ? 'Reported Item (Photo Attached)' : 'Untitled Item');
+      const cleanDesc = input.description.trim() || `Reported ${input.item_type} item: ${cleanTitle}`;
+      const cleanLoc = input.location.trim() || 'Campus / Community';
       const newItem: ItemReport = {
         id: `item-${input.item_type}-${Date.now()}`,
         user_id: currentUser.id,
         item_type: input.item_type,
-        title: input.title.trim(),
+        title: cleanTitle,
         category: input.category,
-        description: input.description.trim(),
+        description: cleanDesc,
         image_url: input.image_url,
         color: input.color.trim(),
         brand: input.brand.trim(),
         item_date: input.item_date,
-        location: input.location.trim(),
+        location: cleanLoc,
         latitude: input.latitude,
         longitude: input.longitude,
         distinguishing_features: input.distinguishing_features.trim(),
-        custody_location: input.custody_location?.trim() || null,
+        custody_location:
+          input.item_type === 'found'
+            ? input.custody_location?.trim() || 'With Finder (Coordinate after verification)'
+            : null,
         contact_preference: input.contact_preference || 'in_app',
         status: 'active',
         created_at: now,
@@ -608,6 +811,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             created_at: now,
           }
         );
+      }
+
+      // Direct claim link if initiated from a specific item in Property Registry
+      if (options?.targetMatchItemId) {
+        const target = items.find((i) => i.id === options.targetMatchItemId);
+        if (target && target.user_id !== currentUser.id && target.item_type !== newItem.item_type) {
+          const lostItem = newItem.item_type === 'lost' ? newItem : target;
+          const foundItem = newItem.item_type === 'found' ? newItem : target;
+          const already = newMatches.some(
+            (m) => m.lost_item_id === lostItem.id && m.found_item_id === foundItem.id
+          );
+          if (!already) {
+            const { score, breakdown } = calculateMatchSync(lostItem, foundItem);
+            const matchId = `match-${Date.now()}-direct`;
+            const directMatch: MatchRecord = {
+              id: matchId,
+              lost_item_id: lostItem.id,
+              found_item_id: foundItem.id,
+              match_score: Math.max(score, 65),
+              matching_reasons: {
+                ...breakdown,
+                reasons: Array.from(new Set(['Direct claim link', ...breakdown.reasons])),
+              },
+              status: 'pending',
+              created_at: now,
+              lost_item: lostItem,
+              found_item: foundItem,
+            };
+            newMatches.unshift(directMatch);
+            newNotifications.push({
+              id: `notif-${Date.now()}-direct`,
+              user_id: target.user_id,
+              match_id: matchId,
+              title: 'Direct Claim Match Linked',
+              message: `Someone submitted a matching ${newItem.item_type} report for "${target.title}".`,
+              is_read: false,
+              created_at: now,
+            });
+          }
+        }
       }
 
       const nextMatches = [...newMatches, ...matches];
@@ -700,6 +943,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { item: newItem, matchesCreated: createdMatches };
   };
 
+  // ==================== LINK EXISTING ITEMS INTO A MATCH ====================
+  const linkExistingMatch = async (
+    lostItemId: string,
+    foundItemId: string
+  ): Promise<{ match?: MatchRecord; error?: string }> => {
+    if (!currentUser) return { error: 'Please sign in first.' };
+
+    const existing = matches.find(
+      (m) => m.lost_item_id === lostItemId && m.found_item_id === foundItemId
+    );
+    if (existing) return { match: existing };
+
+    const lostItem = items.find((i) => i.id === lostItemId);
+    const foundItem = items.find((i) => i.id === foundItemId);
+    if (!lostItem || !foundItem) return { error: 'Selected reports could not be found.' };
+
+    const { score, breakdown } = calculateMatchSync(lostItem, foundItem);
+    const linkScore = Math.max(score, 65);
+    const linkBreakdown = {
+      ...breakdown,
+      reasons: Array.from(new Set(['Direct claim link', ...breakdown.reasons])),
+    };
+
+    if (backendMode === 'neon') {
+      const res = await apiJson<{ match: MatchRecord }>('/api/matches', {
+        method: 'POST',
+        body: JSON.stringify({
+          lostItemId,
+          foundItemId,
+          score: linkScore,
+          breakdown: linkBreakdown,
+        }),
+      });
+      if (res.error || !res.data?.match) return { error: res.error || 'Could not link match.' };
+      await loadNeonData();
+      return { match: { ...res.data.match, lost_item: lostItem, found_item: foundItem } };
+    }
+
+    const now = new Date().toISOString();
+    if (isDemoMode) {
+      const newMatch: MatchRecord = {
+        id: `match-${Date.now()}-link`,
+        lost_item_id: lostItemId,
+        found_item_id: foundItemId,
+        match_score: linkScore,
+        matching_reasons: linkBreakdown,
+        status: 'pending',
+        created_at: now,
+        lost_item: lostItem,
+        found_item: foundItem,
+      };
+      const nextMatches = [newMatch, ...matches];
+      setMatches(hydrateMatches(nextMatches, items));
+      syncDemoSnapshot({ matches: nextMatches });
+      return { match: newMatch };
+    }
+
+    if (!supabase) return { error: 'Supabase unavailable.' };
+    const { data, error } = await supabase
+      .from('matches')
+      .upsert(
+        {
+          lost_item_id: lostItemId,
+          found_item_id: foundItemId,
+          match_score: linkScore,
+          matching_reasons: linkBreakdown,
+          status: 'pending',
+        },
+        { onConflict: 'lost_item_id,found_item_id' }
+      )
+      .select('*')
+      .single();
+    if (error || !data) return { error: error?.message || 'Could not link match.' };
+    await loadSupabaseData();
+    return { match: { ...(data as MatchRecord), lost_item: lostItem, found_item: foundItem } };
+  };
+
   // ==================== UPDATE REPORT + RECALCULATE MATCHES ====================
   const updateReport = async (
     itemId: string,
@@ -710,6 +1030,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!existing) return { matchesCreated: 0, error: 'Report not found.' };
     if (existing.user_id !== currentUser.id && currentUser.role !== 'admin') {
       return { matchesCreated: 0, error: 'You can only edit your own reports.' };
+    }
+
+    if (backendMode === 'neon') {
+      const res = await apiJson<{ item: ItemReport; matchesCreated: number }>('/api/items', {
+        method: 'PATCH',
+        body: JSON.stringify({ id: itemId, updates }),
+      });
+      if (res.error || !res.data) {
+        return { matchesCreated: 0, error: res.error || 'Failed to update report.' };
+      }
+      await loadNeonData();
+      return { item: res.data.item, matchesCreated: res.data.matchesCreated };
     }
 
     const updatedItem: ItemReport = {
@@ -728,7 +1060,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         candidates.map((c) => [`${c.lostItem.id}::${c.foundItem.id}`, c])
       );
 
-      // Keep unrelated matches + verified/recovered/dismissed matches; recalculate pending matches for this item
       const retainedMatches = matches.filter((m) => {
         const involvesItem = m.lost_item_id === itemId || m.found_item_id === itemId;
         if (!involvesItem) return true;
@@ -827,7 +1158,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       useRemoteSemantic: false,
     });
 
-    // Remove pending matches involving this item that fell below threshold
     const validKeys = new Set(candidates.map((c) => `${c.lostItem.id}::${c.foundItem.id}`));
     const stalePending = matches.filter(
       (m) =>
@@ -876,6 +1206,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { error: 'You can only delete your own reports.' };
     }
 
+    if (backendMode === 'neon') {
+      const res = await apiJson(`/api/items?id=${encodeURIComponent(itemId)}`, { method: 'DELETE' });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
+
     if (isDemoMode) {
       const nextItems = items.filter((i) => i.id !== itemId);
       const removedMatchIds = new Set(
@@ -899,43 +1236,94 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
-  // ==================== MARK RECOVERED ====================
-  const markItemRecovered = async (itemId: string): Promise<{ error?: string }> => {
+  // ==================== CLOSED-LOOP RECOVERY ====================
+  const markItemRecovered = async (itemId: string, matchId?: string): Promise<{ error?: string }> => {
     if (!currentUser) return { error: 'Authentication required.' };
     const existing = items.find((i) => i.id === itemId);
     if (!existing) return { error: 'Report not found.' };
-    if (existing.user_id !== currentUser.id && currentUser.role !== 'admin') {
+
+    // Also allow the verified counterpart owner in a verified match to confirm recovery
+    const verifiedPartnerMatch = matches.find(
+      (m) =>
+        m.status === 'verified' &&
+        (m.lost_item_id === itemId || m.found_item_id === itemId) &&
+        (m.lost_item?.user_id === currentUser.id || m.found_item?.user_id === currentUser.id)
+    );
+    if (
+      existing.user_id !== currentUser.id &&
+      currentUser.role !== 'admin' &&
+      !verifiedPartnerMatch
+    ) {
       return { error: 'Security policy: You cannot mark another user’s report as recovered.' };
+    }
+
+    if (backendMode === 'neon') {
+      const res = await apiJson('/api/recover', {
+        method: 'POST',
+        body: JSON.stringify({ itemId, matchId }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
     }
 
     const now = new Date().toISOString();
 
     if (isDemoMode) {
-      const nextItems = items.map((i) =>
-        i.id === itemId ? { ...i, status: 'recovered' as const, updated_at: now } : i
-      );
-      const nextMatches = matches.map((m) =>
-        m.lost_item_id === itemId || m.found_item_id === itemId
-          ? { ...m, status: 'recovered' as const }
-          : m
-      );
-
-      const affectedMatches = matches.filter(
+      const relatedMatches = matches.filter(
         (m) => (m.lost_item_id === itemId || m.found_item_id === itemId) && m.status !== 'dismissed'
       );
-      const recoveryNotifs: AppNotification[] = affectedMatches.map((m) => {
-        const otherUserId =
-          m.lost_item?.user_id === currentUser.id ? m.found_item?.user_id : m.lost_item?.user_id;
-        return {
-          id: `notif-rec-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          user_id: otherUserId || currentUser.id,
-          match_id: m.id,
-          title: 'Item Marked as Recovered!',
-          message: `"${existing.title}" has been marked as recovered. Thank you for helping the community!`,
-          is_read: false,
-          created_at: now,
-        };
+
+      if (currentUser.role !== 'admin' && relatedMatches.length > 0) {
+        const hasVerified = relatedMatches.some(
+          (m) => m.status === 'verified' && (!matchId || m.id === matchId)
+        );
+        if (!hasVerified) {
+          return {
+            error: 'Ownership verification must be approved before marking an active match as recovered.',
+          };
+        }
+      }
+
+      const recoveredItemIds = new Set<string>([itemId]);
+      const recoveredMatchIds = new Set<string>();
+      const dismissedMatchIds = new Set<string>();
+
+      for (const m of relatedMatches) {
+        const shouldRecoverMatch = matchId ? m.id === matchId : m.status === 'verified' || relatedMatches.length === 1;
+        if (shouldRecoverMatch) {
+          recoveredMatchIds.add(m.id);
+          recoveredItemIds.add(m.lost_item_id);
+          recoveredItemIds.add(m.found_item_id);
+        } else if (m.status === 'pending') {
+          dismissedMatchIds.add(m.id);
+        }
+      }
+
+      const nextItems = items.map((i) =>
+        recoveredItemIds.has(i.id) ? { ...i, status: 'recovered' as const, updated_at: now } : i
+      );
+      const nextMatches = matches.map((m) => {
+        if (recoveredMatchIds.has(m.id)) return { ...m, status: 'recovered' as const };
+        if (dismissedMatchIds.has(m.id)) return { ...m, status: 'dismissed' as const };
+        return m;
       });
+
+      const recoveryNotifs: AppNotification[] = relatedMatches
+        .filter((m) => recoveredMatchIds.has(m.id))
+        .map((m) => {
+          const otherUserId =
+            m.lost_item?.user_id === currentUser.id ? m.found_item?.user_id : m.lost_item?.user_id;
+          return {
+            id: `notif-rec-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            user_id: otherUserId || currentUser.id,
+            match_id: m.id,
+            title: 'Item Marked as Recovered!',
+            message: `"${existing.title}" has been marked as recovered. Thank you for helping the community!`,
+            is_read: false,
+            created_at: now,
+          };
+        });
 
       const nextNotifications = [...recoveryNotifs, ...notifications];
       setItems(nextItems);
@@ -950,17 +1338,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!supabase) return { error: 'Supabase unavailable.' };
-    const { error } = await supabase
-      .from('items')
-      .update({ status: 'recovered' })
-      .eq('id', itemId);
-    if (error) return { error: error.message };
-
     const relatedMatches = matches.filter(
       (m) => (m.lost_item_id === itemId || m.found_item_id === itemId) && m.status !== 'dismissed'
     );
+    const recoveredItemIds = new Set<string>([itemId]);
     for (const m of relatedMatches) {
-      await supabase.from('matches').update({ status: 'recovered' }).eq('id', m.id);
+      if ((matchId && m.id === matchId) || m.status === 'verified' || relatedMatches.length === 1) {
+        recoveredItemIds.add(m.lost_item_id);
+        recoveredItemIds.add(m.found_item_id);
+        await supabase.from('matches').update({ status: 'recovered' }).eq('id', m.id);
+      }
+    }
+    for (const id of recoveredItemIds) {
+      await supabase.from('items').update({ status: 'recovered' }).eq('id', id);
     }
 
     await loadSupabaseData();
@@ -970,6 +1360,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // ==================== MATCH ACTIONS & VERIFICATION ====================
   const dismissMatch = async (matchId: string): Promise<{ error?: string }> => {
     if (!currentUser) return { error: 'Authentication required.' };
+    if (currentUser.role !== 'admin') {
+      return { error: 'Only administrators can dismiss AI matches.' };
+    }
+    if (backendMode === 'neon') {
+      const res = await apiJson('/api/matches', {
+        method: 'PATCH',
+        body: JSON.stringify({ matchId, status: 'dismissed' }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
     if (isDemoMode) {
       const nextMatches = matches.map((m) =>
         m.id === matchId ? { ...m, status: 'dismissed' as const } : m
@@ -996,6 +1398,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const trimmed = message.trim();
     if (trimmed.length < 5) {
       return { error: 'Please include at least 5 characters describing ownership proof.' };
+    }
+
+    if (backendMode === 'neon') {
+      const res = await apiJson('/api/verifications', {
+        method: 'POST',
+        body: JSON.stringify({ matchId, message: trimmed }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
     }
 
     const match = matches.find((m) => m.id === matchId);
@@ -1080,14 +1492,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { error: 'Only the receiving party can approve or decline this request.' };
     }
 
+    if (backendMode === 'neon') {
+      const res = await apiJson('/api/verifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ requestId, status }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
+
     const now = new Date().toISOString();
 
     if (isDemoMode) {
       const nextVerifs = verifications.map((v) => (v.id === requestId ? { ...v, status } : v));
+      const targetMatch = matches.find((m) => m.id === req.match_id);
       const nextMatches =
         status === 'approved'
           ? matches.map((m) => (m.id === req.match_id ? { ...m, status: 'verified' as const } : m))
           : matches;
+      const nextItems =
+        status === 'approved' && targetMatch
+          ? items.map((i) =>
+              (i.id === targetMatch.lost_item_id || i.id === targetMatch.found_item_id) &&
+              i.status === 'active'
+                ? { ...i, status: 'matched' as const, updated_at: now }
+                : i
+            )
+          : items;
 
       const notif: AppNotification = {
         id: `notif-resp-${Date.now()}`,
@@ -1107,10 +1539,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const nextNotifs = [notif, ...notifications];
       setVerifications(nextVerifs);
-      setMatches(nextMatches);
+      setItems(nextItems);
+      setMatches(hydrateMatches(nextMatches, nextItems));
       setNotifications(nextNotifs);
       syncDemoSnapshot({
         verifications: nextVerifs,
+        items: nextItems,
         matches: nextMatches,
         notifications: nextNotifs,
       });
@@ -1126,6 +1560,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     if (status === 'approved') {
       await supabase.from('matches').update({ status: 'verified' }).eq('id', req.match_id);
+      const targetMatch = matches.find((m) => m.id === req.match_id);
+      if (targetMatch) {
+        await supabase
+          .from('items')
+          .update({ status: 'matched' })
+          .in('id', [targetMatch.lost_item_id, targetMatch.found_item_id]);
+      }
     }
 
     await supabase.from('notifications').insert({
@@ -1147,6 +1588,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ==================== NOTIFICATIONS ====================
   const markNotificationRead = async (notificationId: string) => {
+    if (backendMode === 'neon') {
+      await apiJson('/api/notifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ notificationId }),
+      });
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n))
+      );
+      return;
+    }
     if (isDemoMode) {
       const nextNotifs = notifications.map((n) =>
         n.id === notificationId ? { ...n, is_read: true } : n
@@ -1164,6 +1615,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const markAllNotificationsRead = async () => {
     if (!currentUser) return;
+    if (backendMode === 'neon') {
+      await apiJson('/api/notifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ markAll: true }),
+      });
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      return;
+    }
     if (isDemoMode) {
       const nextNotifs = notifications.map((n) =>
         n.user_id === currentUser.id ? { ...n, is_read: true } : n
@@ -1187,6 +1646,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     status: ItemStatus
   ): Promise<{ error?: string }> => {
     if (currentUser?.role !== 'admin') return { error: 'Admin access required.' };
+    if (backendMode === 'neon') {
+      const res = await apiJson('/api/admin', {
+        method: 'PATCH',
+        body: JSON.stringify({ itemId, status }),
+      });
+      if (res.error) return { error: res.error };
+      await loadNeonData();
+      return {};
+    }
     if (isDemoMode) {
       const nextItems = items.map((i) =>
         i.id === itemId ? { ...i, status, updated_at: new Date().toISOString() } : i
@@ -1228,22 +1696,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const platformStats = useMemo<PlatformStats>(() => {
     const visibleItems = items.filter((i) => i.status !== 'removed');
+    const localMatched = visibleMatches.filter((m) => m.status !== 'dismissed').length;
     return {
-      itemsReported: visibleItems.length,
-      itemsMatched: visibleMatches.filter((m) => m.status !== 'dismissed').length,
-      itemsRecovered: visibleItems.filter((i) => i.status === 'recovered').length,
+      itemsReported: publicStats && !currentUser ? publicStats.itemsReported : visibleItems.length,
+      itemsMatched:
+        publicStats && backendMode === 'neon' && currentUser?.role !== 'admin'
+          ? Math.max(localMatched, publicStats.itemsMatched)
+          : localMatched,
+      itemsRecovered:
+        publicStats && !currentUser
+          ? publicStats.itemsRecovered
+          : visibleItems.filter((i) => i.status === 'recovered').length,
     };
-  }, [items, visibleMatches]);
+  }, [items, visibleMatches, publicStats, currentUser, backendMode]);
 
   const refreshData = useCallback(async () => {
-    if (isDemoMode) loadDemoData();
-    else await loadSupabaseData();
-  }, [isDemoMode, loadDemoData, loadSupabaseData]);
+    if (backendMode === 'neon') await loadNeonData();
+    else if (backendMode === 'supabase') await loadSupabaseData();
+    else loadDemoData();
+  }, [backendMode, loadDemoData, loadNeonData, loadSupabaseData]);
 
   return (
     <AppContext.Provider
       value={{
+        backendMode,
+        backendReady,
         isDemoMode,
+        aiAvailable,
         isLoading,
         currentUser,
         profiles,
@@ -1266,6 +1745,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateReport,
         deleteReport,
         markItemRecovered,
+        linkExistingMatch,
         dismissMatch,
         submitVerificationRequest,
         respondToVerification,

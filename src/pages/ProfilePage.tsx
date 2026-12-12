@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Mail, RotateCcw, Save, Shield, User } from 'lucide-react';
+import { ArrowCounterClockwise, CheckCircle, EnvelopeSimple, FloppyDisk, Shield, User } from '@phosphor-icons/react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { useToast } from '@/context/ToastContext';
 import { getInitials } from '@/lib/utils';
 
 export function ProfilePage() {
-  const { currentUser, items, isDemoMode, updateProfile, resetDemoData } = useApp();
+  const { currentUser, items, isDemoMode, backendMode, updateProfile, resetDemoData } = useApp();
   const { toast } = useToast();
 
   const [fullName, setFullName] = useState(currentUser?.full_name ?? '');
@@ -46,8 +46,10 @@ export function ProfilePage() {
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Your Profile</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#181816]">
+            Your Profile
+          </h1>
+          <p className="mt-1 text-sm text-[#57534E]">
             Manage your account information and view your community impact.
           </p>
         </div>
@@ -61,39 +63,45 @@ export function ProfilePage() {
                   <img
                     src={currentUser.avatar_url}
                     alt={currentUser.full_name}
-                    className="h-16 w-16 rounded-2xl object-cover border border-slate-200"
+                    className="h-16 w-16 rounded-xl object-cover border border-[#DFDBD2]"
                   />
                 ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 text-xl font-bold text-white">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#0D5C57] text-xl font-bold text-white">
                     {getInitials(currentUser.full_name)}
                   </div>
                 )}
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-slate-900">{currentUser.full_name}</h2>
+                    <h2 className="font-display text-lg font-bold text-[#181816]">
+                      {currentUser.full_name}
+                    </h2>
                     <Badge variant={currentUser.role === 'admin' ? 'default' : 'secondary'}>
-                      <Shield className="h-3 w-3" />
+                      <Shield className="h-3 w-3" weight="bold" />
                       {currentUser.role}
                     </Badge>
                   </div>
                   {currentUser.email && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500">
-                      <Mail className="h-3.5 w-3.5" />
+                    <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[#57534E]">
+                      <EnvelopeSimple className="h-3.5 w-3.5" weight="bold" />
                       {currentUser.email}
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="flex gap-4 rounded-xl bg-slate-50 px-5 py-3 border border-slate-100">
+              <div className="flex gap-4 rounded-xl bg-[#F6F4EF] px-5 py-3 border border-[#E6E2D8]">
                 <div className="text-center">
-                  <p className="text-xl font-extrabold text-indigo-600">{myReports.length}</p>
-                  <p className="text-[11px] font-medium text-slate-500">Reports Created</p>
+                  <p className="font-mono text-xl font-bold text-[#0D5C57] tabular-nums">
+                    {myReports.length}
+                  </p>
+                  <p className="text-[11px] font-medium text-[#57534E]">Reports Created</p>
                 </div>
-                <div className="w-px bg-slate-200" />
+                <div className="w-px bg-[#DFDBD2]" />
                 <div className="text-center">
-                  <p className="text-xl font-extrabold text-emerald-600">{myRecovered}</p>
-                  <p className="text-[11px] font-medium text-slate-500">Items Recovered</p>
+                  <p className="font-mono text-xl font-bold text-[#15803D] tabular-nums">
+                    {myRecovered}
+                  </p>
+                  <p className="text-[11px] font-medium text-[#57534E]">Items Recovered</p>
                 </div>
               </div>
             </div>
@@ -104,11 +112,11 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <User className="h-4 w-4 text-indigo-600" />
+              <User className="h-4 w-4 text-[#0D5C57]" weight="bold" />
               Edit Profile Details
             </CardTitle>
             <CardDescription>
-              Your full name is masked publicly (e.g., &ldquo;Elena V.&rdquo;) until an ownership
+              Your full name is masked publicly (e.g., &ldquo;Abdul W.&rdquo;) until an ownership
               verification is approved.
             </CardDescription>
           </CardHeader>
@@ -144,23 +152,23 @@ export function ProfilePage() {
                       resetDemoData();
                       toast({
                         title: 'Demo Data Reset',
-                        description: 'Restored initial hackathon sample dataset.',
+                        description: 'Restored initial sample dataset.',
                         variant: 'info',
                       });
                     }}
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <ArrowCounterClockwise className="h-3.5 w-3.5" weight="bold" />
                     Reset Demo Dataset
                   </Button>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600">
-                    <CheckCircle2 className="h-4 w-4" />
-                    Synced with Supabase Profile
+                  <span className="inline-flex items-center gap-1.5 text-xs text-[#15803D]">
+                    <CheckCircle className="h-4 w-4" weight="fill" />
+                    Synced with {backendMode === 'neon' ? 'Neon Database' : 'Supabase Profile'}
                   </span>
                 )}
 
                 <Button type="submit" disabled={saving}>
-                  <Save className="h-4 w-4" />
+                  <FloppyDisk className="h-4 w-4" weight="bold" />
                   {saving ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>

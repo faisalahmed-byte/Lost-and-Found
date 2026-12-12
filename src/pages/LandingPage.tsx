@@ -2,63 +2,57 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  CheckCircle2,
+  CheckCircle,
   Compass,
-  FileText,
-  Handshake,
+  FilePlus,
+  GitMerge,
   Lock,
-  Search,
+  MagnifyingGlass,
+  Package,
   ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { ItemCard } from '@/components/items/ItemCard';
 import { ItemDetailModal } from '@/components/items/ItemDetailModal';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { useApp } from '@/context/AppContext';
 import type { ItemReport } from '@/types';
 
 export function LandingPage() {
-  const { items, platformStats, currentUser, isDemoMode } = useApp();
+  const { items, platformStats, currentUser, aiAvailable } = useApp();
   const [selectedItem, setSelectedItem] = useState<ItemReport | null>(null);
 
   const recentItems = items.filter((i) => i.status !== 'removed').slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#F6F4EF] text-[#181816] flex flex-col">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#DFDBD2] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <BrandLogo to="/" />
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <a href="#how-it-works" className="hover:text-indigo-600 transition-colors">
-              How It Works
-            </a>
-            <a href="#recent-items" className="hover:text-indigo-600 transition-colors">
-              Recent Items
-            </a>
-            <a href="#stats" className="hover:text-indigo-600 transition-colors">
-              Impact Stats
-            </a>
-            <Link to="/browse" className="hover:text-indigo-600 transition-colors">
-              Browse All
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#52504B]">
+            <Link to="/browse" className="hover:text-[#0D5C57] transition-colors">
+              Property Registry
             </Link>
+            <Link to="/report-lost" className="hover:text-[#0D5C57] transition-colors">
+              Report Lost
+            </Link>
+            <Link to="/report-found" className="hover:text-[#0D5C57] transition-colors">
+              Report Found
+            </Link>
+            <a href="#workflow" className="hover:text-[#0D5C57] transition-colors">
+              How Verification Works
+            </a>
           </nav>
 
           <div className="flex items-center gap-2.5">
-            {isDemoMode && (
-              <Badge variant="warning" className="hidden sm:inline-flex">
-                Demo Ready
-              </Badge>
-            )}
             {currentUser ? (
               <Button asChild size="sm">
                 <Link to="/dashboard">
-                  Go to Dashboard
-                  <ArrowRight className="h-4 w-4" />
+                  Open Dashboard
+                  <ArrowRight className="h-4 w-4" weight="bold" />
                 </Link>
               </Button>
             ) : (
@@ -75,130 +69,116 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-700">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Lost something? Let AI help you find it.</span>
-              </div>
-
-              <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
+      {/* Hero Section — Asymmetric Editorial Split */}
+      <section className="border-b border-[#DFDBD2] bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <h1 className="font-display text-4xl font-extrabold tracking-[-0.03em] text-[#181816] sm:text-5xl lg:text-[56px] lg:leading-[1.06]">
                 Lost something?{' '}
-                <span className="text-indigo-600">Let&apos;s bring it back.</span>
+                <span className="text-[#0D5C57]">Let&apos;s bring it back.</span>
               </h1>
 
-              <p className="text-lg leading-relaxed text-slate-600 max-w-xl">
-                AI-powered lost and found platform that connects lost belongings with their
-                rightful owners through semantic matching, location proximity, and privacy-first
-                ownership verification.
+              <p className="text-base sm:text-lg leading-relaxed text-[#52504B] max-w-[60ch]">
+                Lost &amp; Found is a centralized property recovery registry. Report missing or found
+                items with a photo or quick description, let AI and deterministic similarity matching
+                pair candidates, and verify private clues before handoff.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                <Button asChild size="lg" className="shadow-soft">
+              {/* Direct Wayfinding Actions */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button asChild size="lg">
                   <Link to={currentUser ? '/report-lost' : '/signup'}>
+                    <FilePlus className="h-4 w-4" weight="bold" />
                     Report Lost Item
-                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild variant="secondary" size="lg">
-                  <Link to="/browse?type=found">
-                    <Compass className="h-4 w-4" />
-                    Browse Found Items
+                  <Link to={currentUser ? '/report-found' : '/signup'}>
+                    <Package className="h-4 w-4" weight="bold" />
+                    Report Found Item
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg">
+                  <Link to="/browse">
+                    <Compass className="h-4 w-4" weight="bold" />
+                    Browse Property Registry
                   </Link>
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-medium text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-[#57534E]">
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  Privacy-protected clues
+                  <ShieldCheck className="h-4 w-4 text-[#15803D]" weight="bold" />
+                  Private clues locked until approved
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-indigo-600" />
-                  Weighted 6-factor AI matching
+                  <GitMerge className="h-4 w-4 text-[#0D5C57]" weight="bold" />
+                  {aiAvailable
+                    ? 'Gemini AI + local fallback active'
+                    : '6-factor Cosine & Jaccard fallback active'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Lock className="h-4 w-4 text-sky-600" />
-                  Verified handover workflow
+                  <Lock className="h-4 w-4 text-[#0369A1]" weight="bold" />
+                  Closed-loop verified handoff
                 </span>
               </div>
             </div>
 
-            {/* Hero Illustration: Lost <-> AI Engine <-> Found */}
-            <div className="lg:col-span-6">
-              <div className="relative rounded-3xl border border-slate-200/80 bg-slate-50/80 p-6 sm:p-8 shadow-soft">
-                <div className="flex items-center justify-between mb-5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-100 shadow-sm">
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                    Live AI Match Preview
+            {/* Right: Live Dispatch Verification Ledger */}
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl border border-[#DFDBD2] bg-[#FAF9F6] p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E6E2D8] pb-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#52504B]">
+                    Live Verification Ledger
                   </span>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-                    94% Excellent Match
+                  <span className="font-mono rounded-md bg-[#ECFDF3] border border-[#BBE7CA] px-2.5 py-0.5 text-xs font-bold text-[#15803D] tabular-nums">
+                    94% Match
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="rounded-2xl border border-rose-200/80 bg-white p-4 shadow-sm">
-                    <Badge variant="lost" className="mb-2">
-                      Lost Report
-                    </Badge>
-                    <p className="text-sm font-bold text-slate-900">
-                      AirPods Pro in Brown Leather Case
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-[#F8CFC0] bg-white p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="lost">Lost Report</Badge>
+                      <span className="font-mono text-[11px] text-[#78756E]">Electronics</span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-bold text-[#181816]">
+                      Apple AirPods Pro in Brown Leather Case
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-[#57534E]">
                       Central Science Library, 2nd Floor
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        Electronics
-                      </span>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        Apple • Brown
-                      </span>
-                    </div>
                   </div>
 
-                  <div className="rounded-2xl border border-sky-200/80 bg-white p-4 shadow-sm">
-                    <Badge variant="found" className="mb-2">
-                      Found Report
-                    </Badge>
-                    <p className="text-sm font-bold text-slate-900">
-                      AirPods Pro in Dark Brown Sleeve
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Central Science Library Study Hall
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                        Held at Security Desk
+                  <div className="rounded-xl border border-[#BAE0F8] bg-white p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="found">Found Report</Badge>
+                      <span className="font-mono text-[11px] text-[#15803D] font-semibold">
+                        Security Desk Custody
                       </span>
                     </div>
+                    <p className="mt-1.5 text-sm font-bold text-[#181816]">
+                      AirPods Pro in Dark Brown Protective Case
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#57534E]">
+                      Central Science Library Study Hall
+                    </p>
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-indigo-100 bg-white p-4 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                    <span>AI Match Reasons</span>
-                    <span className="text-indigo-600">Auto-notified both users</span>
+                <div className="rounded-xl border border-[#B8DDD9] bg-[#E7F3F2]/60 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#0D5C57]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5" weight="bold" />
+                      Ownership Gate
+                    </span>
+                    <span className="font-mono text-[11px]">Handoff locked</span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      'Same Category (25%)',
-                      'Semantic Description Match (30%)',
-                      'Nearby GPS Location (15%)',
-                      'Same Date (10%)',
-                    ].map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700"
-                      >
-                        {chip}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="text-xs text-[#2E4F4C] leading-relaxed">
+                    Claimant confirms hidden detail (e.g., engraved initials &ldquo;E.V.&rdquo;)
+                    before pickup desk location is unlocked.
+                  </p>
                 </div>
               </div>
             </div>
@@ -206,108 +186,100 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* How It Works */}
-      <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <Badge className="mb-3">Simple 3-Step Workflow</Badge>
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
-            How LostAndFound Works
-          </h2>
-          <p className="mt-2.5 text-slate-600">
-            From submitting a report to verifying ownership safely, every step is streamlined.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              step: '01',
-              icon: FileText,
-              title: 'Report an item',
-              desc: 'Submit a lost or found report with photos, location, date, and private distinguishing clues.',
-            },
-            {
-              step: '02',
-              icon: Sparkles,
-              title: 'AI finds matches',
-              desc: 'Our weighted matching engine compares category, semantic meaning, location proximity, date, color, and brand.',
-            },
-            {
-              step: '03',
-              icon: Handshake,
-              title: 'Connect and recover',
-              desc: 'Verify true ownership securely through private clues before unlocking custody details and marking recovered.',
-            },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <Card key={card.step} className="relative overflow-hidden">
-                <CardContent className="pt-6 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="text-2xl font-extrabold text-slate-200">{card.step}</span>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">{card.title}</h3>
-                  <p className="text-sm leading-relaxed text-slate-600">{card.desc}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Statistics Section */}
-      <section id="stats" className="border-y border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-6">
-              <p className="text-4xl font-extrabold text-indigo-600">
+      {/* Closed-Loop Workflow + Live Stats */}
+      <section id="workflow" className="mx-auto max-w-7xl w-full px-4 py-14 sm:px-6 lg:px-8 space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-7">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181816]">
+              One closed loop from report to confirmed return
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-[#52504B] max-w-2xl">
+              Every lost or found submission flows through automated candidate scoring, private
+              clue verification, and dual-sided closure so resolved items stay off active feeds.
+            </p>
+          </div>
+          <div className="lg:col-span-5 grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-xl border border-[#DFDBD2] bg-white p-3.5">
+              <p className="font-mono text-2xl font-bold text-[#0D5C57] tabular-nums">
                 {platformStats.itemsReported}
               </p>
-              <p className="mt-1.5 text-sm font-semibold text-slate-700">Items Reported</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {isDemoMode ? 'Live Demo Dataset' : 'Active Database Records'}
-              </p>
+              <p className="mt-0.5 text-xs font-semibold text-[#181816]">Items Reported</p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-6">
-              <p className="text-4xl font-extrabold text-sky-600">
+            <div className="rounded-xl border border-[#DFDBD2] bg-white p-3.5">
+              <p className="font-mono text-2xl font-bold text-[#0369A1] tabular-nums">
                 {platformStats.itemsMatched}
               </p>
-              <p className="mt-1.5 text-sm font-semibold text-slate-700">Items Matched</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Identified by 6-factor AI scoring
-              </p>
+              <p className="mt-0.5 text-xs font-semibold text-[#181816]">Items Matched</p>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-6">
-              <p className="text-4xl font-extrabold text-emerald-600">
+            <div className="rounded-xl border border-[#DFDBD2] bg-white p-3.5">
+              <p className="font-mono text-2xl font-bold text-[#15803D] tabular-nums">
                 {platformStats.itemsRecovered}
               </p>
-              <p className="mt-1.5 text-sm font-semibold text-slate-700">Items Recovered</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Verified and safely returned
-              </p>
+              <p className="mt-0.5 text-xs font-semibold text-[#181816]">Items Recovered</p>
             </div>
           </div>
         </div>
+
+        {/* 4-Stage Pipeline Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-[#DFDBD2] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#EFECE4] overflow-hidden">
+          {[
+            {
+              title: 'Report with any details',
+              desc: 'Upload a photo, type what you remember, or both. Sensitive numbers are redacted automatically.',
+              cta: 'Post an item',
+              to: currentUser ? '/report-lost' : '/signup',
+            },
+            {
+              title: 'AI + deterministic match',
+              desc: 'Scores category, Gemini/TF-IDF cosine text similarity, Jaccard title overlap, GPS, date, and color.',
+              cta: 'View match queue',
+              to: currentUser ? '/matches' : '/login',
+            },
+            {
+              title: 'Verify hidden clues',
+              desc: 'Seekers answer private distinguishing marks. Finders compare side-by-side before approving.',
+              cta: 'Open registry',
+              to: '/browse',
+            },
+            {
+              title: 'Unlock & mark recovered',
+              desc: 'Approval issues a handoff code and unlocks custody location; confirming return closes both reports.',
+              cta: 'Open dashboard',
+              to: currentUser ? '/dashboard' : '/login',
+            },
+          ].map((stage) => (
+            <div key={stage.title} className="p-5 flex flex-col justify-between gap-4">
+              <div>
+                <h3 className="font-display text-base font-bold text-[#181816]">{stage.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">{stage.desc}</p>
+              </div>
+              <Link
+                to={stage.to}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C57] hover:underline"
+              >
+                {stage.cta}
+                <ArrowRight className="h-3.5 w-3.5" weight="bold" />
+              </Link>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Recent Lost & Found Items */}
-      <section id="recent-items" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 w-full">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+      {/* Recent Property Registry Preview */}
+      <section id="recent-items" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 w-full">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Recent Lost &amp; Found Items
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#181816]">
+              Recent Property Registry
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Sensitive serial numbers and ownership clues are automatically hidden.
+            <p className="mt-1 text-sm text-[#57534E]">
+              Click any item to inspect details, claim a found item, or report that you found a lost one.
             </p>
           </div>
           <Button asChild variant="outline">
             <Link to="/browse">
-              <Search className="h-4 w-4" />
-              Explore Marketplace
+              <MagnifyingGlass className="h-4 w-4" weight="bold" />
+              Browse Full Registry
             </Link>
           </Button>
         </div>
@@ -320,29 +292,29 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-slate-200 bg-white">
+      <footer className="mt-auto border-t border-[#DFDBD2] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <BrandLogo to="/" />
-            <span className="hidden sm:inline text-xs text-slate-400">
-              • &ldquo;Lost something? Let AI help you find it.&rdquo;
+            <span className="hidden sm:inline text-xs text-[#78756E]">
+              Campus &amp; Community Property Recovery
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-500">
-            <Link to="/browse" className="hover:text-indigo-600">
-              Browse Items
+          <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[#52504B]">
+            <Link to="/browse" className="hover:text-[#0D5C57]">
+              Property Registry
             </Link>
-            <Link to="/report-lost" className="hover:text-indigo-600">
+            <Link to="/report-lost" className="hover:text-[#0D5C57]">
               Report Lost
             </Link>
-            <Link to="/report-found" className="hover:text-indigo-600">
+            <Link to="/report-found" className="hover:text-[#0D5C57]">
               Report Found
             </Link>
-            <Link to="/matches" className="hover:text-indigo-600">
+            <Link to="/matches" className="hover:text-[#0D5C57]">
               AI Matches
             </Link>
-            <span className="inline-flex items-center gap-1 text-emerald-600">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1 text-[#15803D]">
+              <CheckCircle className="h-3.5 w-3.5" weight="fill" />
               Privacy Protected
             </span>
           </div>
