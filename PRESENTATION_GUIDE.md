@@ -53,24 +53,33 @@ A **closed-loop property recovery platform** where anyone can report a lost or f
 
 ---
 
-## 4. Closed-Loop Workflow (Why This Prevents Fraud)
+## 4. Roles & Permissions (User vs. Admin)
 
-1. **Report Submitted (`active`):** Photo is optional - users can upload a photo, write a description, or both. Private distinguishing clues and found-item custody locations are stored but **hidden from public browsing**.
-2. **Candidate Matched (`pending`):** AI scores candidate pairs and alerts both users. A match score **never proves ownership on its own**.
-3. **Proof Submitted & Approved (`verified`):**
-   - The claimant submits private proof details (e.g., engraved initials, scratch location, contents).
-   - Only the counterpart owner (or an admin) can click **Approve Ownership**.
-   - Approving ownership unlocks the **Custody / Handoff Location** and generates a **Handoff Code (`LF-XXXXXX`)**.
-4. **Confirmed Return (`recovered`):**
-   - **Recover buttons are gated** until verification is approved (`POST /api/recover` enforces this server-side).
-   - Marking the item recovered closes the match **and marks both the Lost and Found reports as `recovered`** in one atomic loop so resolved items leave active feeds.
-5. **Admin Governance (`admin` role only):**
-   - Regular users **cannot** dismiss candidate matches (`Not a Match` is hidden in the UI and returns HTTP `403` on `PATCH /api/matches` for non-admins).
-   - Admins can review all matches, dismiss false positives, and remove/restore feed items in the **Admin Panel**.
+| Role | Who It Is | What They See & Can Do | What Is Locked / Restricted |
+| :--- | :--- | :--- | :--- |
+| **Lost-Item Owner (`user`)** | e.g., **Abdul Wasay** | Reports lost items (photo optional), views **only** matches involving their own reports, clicks **Prove You Own This Item** to submit secret clues, and confirms recovery **after** verification is approved. | Cannot view another user's private clues/custody location before approval; cannot dismiss matches (**Not a Match**); cannot mark an active match recovered before verification; cannot access `/admin`. |
+| **Found-Item Owner (`user`)** | e.g., **Faisal Ahemed** | Reports found items + custody desk location, sees **Waiting for Claimant Proof** until a claim arrives, compares submitted clues against their private notes, clicks **Approve Ownership** / **Decline**, and marks **Found Item Returned** after verification. | Cannot view non-participant matches, cannot dismiss matches (**Not a Match**), and cannot access `/admin`. |
+| **Administrator (`admin`)** | **Prathyusha** | Sees **all** platform reports, **all** AI matches, and **Admin Panel** (`/admin`). Only role permitted to dismiss false matches (**Not a Match**), remove/restore feed items, and oversee handoffs. | Regular users never see admin controls (`PATCH /api/matches` returns `403` for non-admins). |
 
 ---
 
-## 5. Seeded Accounts & Live Demo Credentials
+## 5. Closed-Loop Workflow (Why This Prevents Fraud)
+
+1. **Report Submitted (`active`):** Photo is optional - users can upload a photo, write a description, or both. Private distinguishing clues and found-item custody locations are stored in Postgres but **hidden from public browsing**.
+2. **Candidate Matched (`pending`):** Gemini + our 6-factor weighted matcher scores candidate pairs across *different* users and notifies both sides. A match score **never proves ownership on its own**.
+3. **Proof Submitted (`pending` -> verification thread):**
+   - The **Lost-item owner (Claimant)** sees **Prove You Own This Item** and sends private proof details (e.g., *"small scratch on back"*).
+   - Meanwhile, the **Found-item owner (Finder)** sees **Waiting for Claimant Proof** until that message arrives.
+4. **Ownership Approved (`verified`):**
+   - The **Finder** (or **Admin**) compares the claimant's proof against their private found clues and clicks **Approve Ownership**.
+   - Approving ownership unlocks the **Custody / Handoff Location** and generates a **Handoff Code (`LF-XXXXXX`)**.
+5. **Confirmed Return (`recovered`):**
+   - **Recover buttons are gated** until verification is approved (`POST /api/recover` enforces this server-side).
+   - Marking the item recovered closes the match **and marks both the Lost and Found reports as `recovered`** in one atomic loop so resolved items leave active feeds.
+
+---
+
+## 6. Seeded Accounts & Live Demo Credentials
 
 Open **Quick Demo Access** (retractable panel on `/login`) or switch anytime via the sidebar **Demo Switcher**:
 
@@ -84,30 +93,43 @@ Open **Quick Demo Access** (retractable panel on `/login`) or switch anytime via
 
 ---
 
-## 6. 3-Minute Live Demo Flow (Step-by-Step)
+## 7. 3-Minute Live Demo Flow (Step-by-Step)
 
 Keep two browser tabs open: **http://localhost:5173/** and your **Neon Console Tables** view (to show real Postgres rows updating live).
 
 1. **Landing Page & Privacy Protection (`/`) - 25s**
    - Point out the live stats (`Items Reported`, `Items Matched`, `Items Recovered`) and the **Live Verification Ledger** in the hero.
-   - Click **View Details** on any card in **Recent Property Registry** to show that **Distinguishing Ownership Clues are privacy-locked** and names are masked.
+   - Click **View Details** on any card in **Recent Property Registry** to show that **Distinguishing Ownership Clues are privacy-locked** and names are masked (e.g., `Abdul W.`).
 2. **Sign In & Live `Apple Air Pods` Gemini Match (`/login` -> `/matches`) - 45s**
    - Go to `/login`, expand **Quick Demo Access**, click **Demo User** (signs in as **Abdul Wasay**).
    - Open **AI Matches** (`/matches`) and open your **`95% Match` (`Apple Air Pods`)** card (labeled **`Gemini AI + Weighted Engine`**).
    - Show the **4-stage closed-loop stepper** and **Weighted Similarity Breakdown**. Point out that as a regular user, **`Recover` and `Not a Match` are locked** until ownership is verified.
 3. **Closed-Loop Verification & Dual Recovery (`/matches/:id`) - 60s**
-   - As **Abdul Wasay** (Lost owner), submit the private proof detail (e.g., *"There is a small scratch on the back"*).
+   - As **Abdul Wasay** (Lost owner), type the private proof under **Prove You Own This Item** (e.g., *"small scratch on back"*) and click **Send Verification Request**.
    - Open the sidebar **Demo Switcher** -> switch to **Faisal Ahemed** (Found owner).
-   - Review the submitted clue side-by-side and click **Approve Ownership** -> watch the **Custody Location (`Main Security Desk`)** and **`LF-XXXXXX` Handoff Code** unlock immediately.
+   - Show **Waiting for Claimant Proof** is replaced by Abdul's submitted proof thread right on `/matches/:id`. Compare against Faisal's private notes above and click **Approve Ownership** -> **Custody Location (`Main Security Desk`)** and **`LF-XXXXXX` Handoff Code** unlock immediately.
    - Click **Mark Found Item Returned** -> both Abdul's Lost report and Faisal's Found report automatically close as **`recovered`**.
 4. **Bonus: AI Auto-Fill + Prompt Injection Safety (`/report-lost`) - 25s** *(if time permits)*
-   - Show typing rough notes (even with no photo) -> click **AI Auto-Fill** -> Gemini fills clean structured fields while ignoring injected instructions.
-5. **Admin Panel & Neon Proof (`/admin` + Neon tab) - 25s**
-   - Switch in **Demo Switcher** to **Prathyusha (`admin`)** -> show **Admin Panel** (admin-only `Not a Match` dismissal, feed moderation, restore) and briefly flash your **Neon Postgres** table to confirm real persistence.
+   - Show typing rough notes (even without a photo) -> click **AI Auto-Fill** -> `gemini-3-flash-preview` fills clean structured fields while ignoring injected instructions inside `<user_input>`.
+5. **Admin Governance & Neon Proof (`/admin` + Neon tab) - 25s**
+   - Switch in **Demo Switcher** to **Prathyusha (`admin`)** -> show **Admin Panel** (`/admin`, feed removal/restore) and **AI Matches** (only admins see **Not a Match** dismissal), then flash your **Neon Postgres** table to confirm real persistence.
 
 ---
 
-## 7. Running Locally & Deploying Live
+## 8. Quick Answers to Likely Judge Questions
+
+- **"What if Gemini API goes down or quota runs out?"**
+  It falls back automatically to deterministic local TF-IDF Cosine + Character Trigrams + Jaccard + Haversine GPS scoring (`Local Fallback Engine`), so matching never fails.
+- **"What if someone uploads an item with no photo?"**
+  Photos are optional. Matching runs on title, description, category, color, brand, location, and date; AI Auto-Fill also works from short text notes alone.
+- **"How do you stop strangers from claiming someone else's item?"**
+  Distinguishing clues and custody locations stay hidden until verified, names are masked, regular users can't bypass verification to click Recover (`400`), and regular users can't dismiss matches (`403`).
+- **"How do you prevent prompt injection?"**
+  Untrusted text is stripped of control characters and tag breakouts, wrapped in `<user_input>` delimiters, and schema-validated into an allowed category allowlist before returning JSON.
+
+---
+
+## 9. Running Locally & Deploying Live
 
 - **Local Dev:** `npm run dev -- --port 5173` (requires `DATABASE_URL` and `GEMINI_API_KEY` in `.env.local`).
 - **Deploy to Production (Vercel):** Push to GitHub, import the project in Vercel (`vercel.json` handles `/api/*` and SPA routing automatically), and set `DATABASE_URL` and `GEMINI_API_KEY` in Vercel Project Settings -> Environment Variables.
