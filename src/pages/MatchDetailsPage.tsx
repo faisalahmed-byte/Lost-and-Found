@@ -73,7 +73,6 @@ export function MatchDetailsPage() {
 
   const isLostOwner = currentUser?.id === lost.user_id;
   const isFoundOwner = currentUser?.id === found.user_id;
-  const isParticipant = isLostOwner || isFoundOwner || currentUser?.role === 'admin';
   const isVerified = match.status === 'verified' || match.status === 'recovered';
   const isRecovered =
     match.status === 'recovered' ||
@@ -435,24 +434,20 @@ export function MatchDetailsPage() {
                 </div>
               )}
 
-              {/* Submit Verification Form */}
-              {isParticipant && !isVerified && !hasPendingRequest && (
+              {/* Submit Verification Form (Lost-item claimant proves ownership) */}
+              {isLostOwner && !isVerified && !hasPendingRequest && (
                 <form onSubmit={handleSubmitProof} className="space-y-3">
-                  <Label htmlFor="proof-msg">
-                    {isFoundOwner
-                      ? 'Request Additional Ownership Detail from Seeker'
-                      : 'Send Ownership Proof / Verification Message'}
-                  </Label>
+                  <Label htmlFor="proof-msg">Prove You Own This Item</Label>
                   <p className="text-xs text-[#57534E]">
-                    Describe private distinguishing details (initials, lockscreen, contents,
-                    scratches) so the finder can confirm ownership without exposing personal contact
-                    numbers publicly.
+                    Send private distinguishing details (initials, scratches, contents, stickers) to
+                    the finder. They will compare your answer against their hidden notes before
+                    approving handoff.
                   </p>
                   <Textarea
                     id="proof-msg"
                     value={proofMessage}
                     onChange={(e) => setProofMessage(e.target.value)}
-                    placeholder="Example: Inside the charging lid are engraved initials E.V. and a tiny scratch on the lower corner..."
+                    placeholder="Example: Inside the charging lid are engraved initials or a small scratch on the back..."
                     rows={3}
                   />
                   <Button type="submit" disabled={submitting}>
@@ -460,6 +455,28 @@ export function MatchDetailsPage() {
                     {submitting ? 'Sending...' : 'Send Verification Request'}
                   </Button>
                 </form>
+              )}
+
+              {/* Finder guidance before claimant submits proof */}
+              {isFoundOwner && !isLostOwner && !isVerified && matchVerifications.length === 0 && (
+                <div className="rounded-xl border border-[#DFDBD2] bg-[#FAF9F6] p-3.5 text-xs text-[#52504B] space-y-1">
+                  <p className="font-bold text-[#181816]">Waiting for Claimant Proof</p>
+                  <p>
+                    The lost-item owner will submit their distinguishing details here. Once received,
+                    compare their message against your private clues above and click{' '}
+                    <strong>Approve Ownership</strong> below to unlock the handoff desk location.
+                  </p>
+                </div>
+              )}
+
+              {/* Note when awaiting finder review */}
+              {!isVerified && hasPendingRequest && isLostOwner && (
+                <div className="rounded-xl border border-[#F6DBA2] bg-[#FEF7E6] p-3.5 text-xs text-[#92400E]">
+                  <p className="font-bold">Proof Sent: Awaiting Finder Review</p>
+                  <p className="mt-0.5">
+                    The finder has been notified and will approve or decline your claim below.
+                  </p>
+                </div>
               )}
 
               {/* Verification Requests Thread */}
